@@ -1,0 +1,234 @@
+from pathlib import Path
+
+import pandas as pd
+
+
+class ExcelTools:
+    def __init__(self, file_path):
+        self.file_path = file_path
+
+        if isinstance(file_path, (str, Path)):
+            path = Path(file_path)
+            if not path.exists():
+                raise FileNotFoundError(f"Fichier '{path}' introuvable.")
+
+        self.df = pd.read_excel(file_path)
+
+    def check_columns(self, columns):
+        for column in columns:
+            if column not in self.df.columns:
+                return f"Colonne '{column}' introuvable."
+        return None
+
+    def informations_generales(self):
+        """
+        Retourne les informations generales du fichier Excel.
+        """
+        return {
+            "lignes": self.df.shape[0],
+            "colonnes": self.df.shape[1],
+            "noms_colonnes": list(self.df.columns),
+            "types_donnees": self.df.dtypes.astype(str).to_dict()
+        }
+
+    def statistiques(self):
+        """
+        Retourne les statistiques descriptives.
+        """
+        return self.df.describe(include="all").fillna("").to_dict()
+
+    def chiffre_affaires_total(self):
+        """
+        Retourne le chiffre d'affaires total.
+        """
+        error = self.check_columns(["Chiffre_Affaires"])
+        if error:
+            return error
+
+        total = self.df["Chiffre_Affaires"].sum()
+
+        return int(total)
+
+    def meilleurs_clients(self):
+        """
+        Retourne les clients classes par chiffre d'affaires.
+        """
+        error = self.check_columns(["Client", "Chiffre_Affaires"])
+        if error:
+            return error
+
+        resultat = (
+            self.df.groupby("Client")["Chiffre_Affaires"]
+            .sum()
+            .sort_values(ascending=False)
+        )
+
+        return [
+            {
+                "client": client,
+                "chiffre_affaires": int(chiffre_affaires)
+            }
+            for client, chiffre_affaires in resultat.items()
+        ]
+
+    def evolution_mensuelle(self):
+        """
+        Retourne le chiffre d'affaires mensuel.
+        """
+        error = self.check_columns(["Date", "Chiffre_Affaires"])
+        if error:
+            return error
+
+        df = self.df.copy()
+        df["Date"] = pd.to_datetime(df["Date"])
+        df["Mois"] = df["Date"].dt.to_period("M")
+
+        resultat = df.groupby("Mois")["Chiffre_Affaires"].sum()
+
+        return [
+            {
+                "mois": str(mois),
+                "chiffre_affaires": int(chiffre_affaires)
+            }
+            for mois, chiffre_affaires in resultat.items()
+        ]
+
+    def produits_moins_vendus(self):
+        """
+        Retourne les produits avec les quantites vendues les plus faibles.
+        """
+        error = self.check_columns(["Produit", "Quantite"])
+        if error:
+            error = self.check_columns(["Produit", "Quantité"])
+            quantity_column = "Quantité"
+            if error:
+                return error
+        else:
+            quantity_column = "Quantite"
+
+        resultat = (
+            self.df.groupby("Produit")[quantity_column]
+            .sum()
+            .sort_values(ascending=True)
+        )
+
+        return [
+            {
+                "produit": produit,
+                "quantite_vendue": int(quantite)
+            }
+            for produit, quantite in resultat.items()
+        ]
+
+    def clients_inactifs(self):
+        """
+        Retourne les clients avec les achats les plus anciens.
+        """
+        error = self.check_columns(["Client", "Date"])
+        if error:
+            return error
+
+        df = self.df.copy()
+        df["Date"] = pd.to_datetime(df["Date"])
+        derniere_date = df["Date"].max()
+        resultat = df.groupby("Client")["Date"].max().sort_values(ascending=True)
+
+        return [
+            {
+                "client": client,
+                "dernier_achat": date.strftime("%Y-%m-%d"),
+                "jours_depuis_dernier_achat": int((derniere_date - date).days)
+            }
+            for client, date in resultat.items()
+        ]
+
+    def top_ventes(self):
+        """
+        Retourne les meilleures ventes individuelles.
+        """
+        error = self.check_columns(["Date", "Client", "Produit", "Chiffre_Affaires"])
+        if error:
+            return error
+
+        df = self.df.copy().sort_values("Chiffre_Affaires", ascending=False)
+
+        return [
+            {
+                "date": pd.to_datetime(row["Date"]).strftime("%Y-%m-%d"),
+                "client": row["Client"],
+                "produit": row["Produit"],
+                "chiffre_affaires": int(row["Chiffre_Affaires"])
+            }
+            for _, row in df.head(5).iterrows()
+        ]
+
+    def ventes_par_periode(self, date_debut, date_fin):
+        """
+        Retourne les ventes entre deux dates incluses.
+        """
+        error = self.check_columns(["Date", "Chiffre_Affaires"])
+        if error:
+            return error
+
+        df = self.df.copy()
+        df["Date"] = pd.to_datetime(df["Date"])
+        start = pd.to_datetime(date_debut)
+        end = pd.to_datetime(date_fin)
+        periode = df[(df["Date"] >= start) & (df["Date"] <= end)]
+
+        return {
+            "date_debut": start.strftime("%Y-%m-%d"),
+            "date_fin": end.strftime("%Y-%m-%d"),
+            "nombre_ventes": int(len(periode)),
+            "chiffre_affaires_total": int(periode["Chiffre_Affaires"].sum())
+        }
+
+    def comparaison_mois(self, mois_1, mois_2):
+        """
+        Compare le chiffre d'affaires de deux mois au format AAAA-MM.
+        """
+        error = self.check_columns(["Date", "Chiffre_Affaires"])
+        if error:
+            return error
+
+        df = self.df.copy()
+        df["Date"] = pd.to_datetime(df["Date"])
+        df["Mois"] = df["Date"].dt.to_period("M").astype(str)
+
+        ca_1 = int(df.loc[df["Mois"] == mois_1, "Chiffre_Affaires"].sum())
+        ca_2 = int(df.loc[df["Mois"] == mois_2, "Chiffre_Affaires"].sum())
+
+        return {
+            "mois_1": mois_1,
+            "chiffre_affaires_mois_1": ca_1,
+            "mois_2": mois_2,
+            "chiffre_affaires_mois_2": ca_2,
+            "difference": ca_2 - ca_1
+        }
+
+    def get_tool(self, tool_name, arguments=None):
+        """
+        Execute l'outil demande.
+        """
+        tool_name = tool_name.strip().lower()
+        arguments = arguments or {}
+
+        outils = {
+            "informations_generales": self.informations_generales,
+            "statistiques": self.statistiques,
+            "chiffre_affaires_total": self.chiffre_affaires_total,
+            "meilleurs_clients": self.meilleurs_clients,
+            "evolution_mensuelle": self.evolution_mensuelle,
+            "produits_moins_vendus": self.produits_moins_vendus,
+            "clients_inactifs": self.clients_inactifs,
+            "top_ventes": self.top_ventes,
+            "ventes_par_periode": self.ventes_par_periode,
+            "comparaison_mois": self.comparaison_mois,
+        }
+
+        outil = outils.get(tool_name)
+
+        if outil is None:
+            return "Outil inconnu."
+
+        return outil(**arguments)
