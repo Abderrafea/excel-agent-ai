@@ -10,10 +10,15 @@ L'application utilise le Tool Calling natif de GroqCloud : le modele choisit dir
 - Upload obligatoire d'un fichier Excel depuis l'interface
 - Zone de saisie pour poser une question
 - Reponse en langage naturel
-- Historique des echanges
+- Historique des echanges sauvegarde en JSON
 - Details techniques optionnels : outil utilise et donnees brutes
 - Gestion des questions mal comprises avec propositions de reformulation
 - Gestion des questions combinees avec plusieurs outils si necessaire
+- Sessions organisees par fichier Excel, du plus recent au plus ancien
+- Selection d'une session sauvegardee depuis la barre laterale
+- Nom de session base sur la premiere question posee
+- Sessions vides non sauvegardees ni affichees
+- Memoire contextuelle avec les 5 derniers echanges envoyes au LLM
 
 ## Fonctionnement
 
@@ -81,8 +86,44 @@ Puis ouvrir :
 http://localhost:8501
 ```
 
-Dans la barre laterale, l'utilisateur doit importer son propre fichier Excel avant de poser une question.
+Dans la barre laterale, l'utilisateur doit importer son propre fichier Excel avant de poser une question. Apres l'import, les sessions sauvegardees de ce fichier sont affichees et peuvent etre selectionnees.
 
+## Memoire persistante
+
+Les conversations sont sauvegardees dans :
+
+```text
+memory/conversation_history.json
+```
+
+La memoire est organisee par fichier Excel :
+
+```json
+{
+  "files": {
+    "ventes.xlsx": {
+      "sessions": [
+        {
+          "session_id": "...",
+          "file_name": "ventes.xlsx",
+          "created_at": "2026-07-25 10:30:00",
+          "updated_at": "2026-07-25 10:35:00",
+          "exchanges": [
+            {
+              "question": "Qui est le meilleur client ?",
+              "outil": "meilleurs_clients",
+              "donnees_brutes": [],
+              "reponse": "Le meilleur client est Client A."
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
+```
+
+Pour chaque fichier, les sessions sont triees du plus recent au plus ancien. Les sessions vides ne sont pas sauvegardees. Le nom affiche d'une session correspond a sa premiere question. Les 5 derniers echanges de la session courante sont envoyes au LLM comme contexte recent.
 ## Tests
 
 Lancer les tests unitaires :
@@ -97,18 +138,18 @@ Les tests valident les fonctions principales de `src/tools.py` sur un petit jeu 
 
 ```text
 agent_excel_project/
-├── data/
-│   └── ventes.xlsx
-├── src/
-│   ├── agent.py
-│   ├── main.py
-│   ├── tools.py
-│   └── ui.py
-├── tests/
-│   └── test_tools.py
-├── requirements.txt
-├── .env.example
-└── README.md
+Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ data/
+Ã¢â€â€š   Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬ ventes.xlsx
+Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ src/
+Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ agent.py
+Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ main.py
+Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ tools.py
+Ã¢â€â€š   Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬ ui.py
+Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ tests/
+Ã¢â€â€š   Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬ test_tools.py
+Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ requirements.txt
+Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ .env.example
+Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬ README.md
 ```
 
 ## Role des fichiers

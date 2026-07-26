@@ -179,22 +179,45 @@ class ExcelAgent:
 
         return details["reponse"]
 
-    def ask_with_details(self, question):
+    def build_context(self, history):
+        """
+        Construit un contexte court a partir des derniers echanges.
+        """
+        if not history:
+            return ""
+
+        lines = ["Contexte recent de la conversation :"]
+
+        for exchange in reversed(history):
+            lines.append(f"Question precedente : {exchange.get('question', '')}")
+            lines.append(f"Reponse precedente : {exchange.get('reponse', '')}")
+            lines.append(f"Outil utilise : {exchange.get('outil', '')}")
+
+        return "\n".join(lines)
+
+    def ask_with_details(self, question, history=None):
         """
         Repond a une question avec le tool calling natif de Groq.
         Gere aussi les questions combinees et les questions mal comprises.
         """
+        context = self.build_context(history)
+        system_content = (
+            "Tu es un assistant d'analyse Excel. "
+            "Utilise les outils disponibles lorsque la question demande une analyse du fichier. "
+            "Si la question contient plusieurs demandes, appelle les outils necessaires. "
+            "Pour les outils qui demandent des dates, extrais les dates depuis la question. "
+            "Si la question fait reference a un echange precedent, utilise le contexte recent. "
+            "Si aucun outil ne correspond a la question, n'invente pas de reponse. "
+            "Reponds en francais de maniere naturelle et concise."
+        )
+
+        if context:
+            system_content = f"{system_content}\n\n{context}"
+
         messages = [
             {
                 "role": "system",
-                "content": (
-                    "Tu es un assistant d'analyse Excel. "
-                    "Utilise les outils disponibles lorsque la question demande une analyse du fichier. "
-                    "Si la question contient plusieurs demandes, appelle les outils necessaires. "
-                    "Pour les outils qui demandent des dates, extrais les dates depuis la question. "
-                    "Si aucun outil ne correspond a la question, n'invente pas de reponse. "
-                    "Reponds en francais de maniere naturelle et concise."
-                )
+                "content": system_content
             },
             {
                 "role": "user",
