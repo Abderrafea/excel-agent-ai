@@ -206,6 +206,38 @@ class ExcelTools:
             "difference": ca_2 - ca_1
         }
 
+    def comparer_fichiers(self, autre_fichier):
+        """Compare les resultats principaux de deux fichiers Excel."""
+        autre = ExcelTools(autre_fichier)
+        total_1 = self.chiffre_affaires_total()
+        total_2 = autre.chiffre_affaires_total()
+        if isinstance(total_1, str) or isinstance(total_2, str):
+            return "La colonne Chiffre_Affaires est necessaire dans les deux fichiers."
+        variation = 0 if total_1 == 0 else ((total_2 - total_1) / total_1) * 100
+        return {
+            "chiffre_affaires_fichier_1": int(total_1),
+            "chiffre_affaires_fichier_2": int(total_2),
+            "difference": int(total_2 - total_1),
+            "variation_pourcentage": round(variation, 2),
+            "evolution_fichier_1": self.evolution_mensuelle(),
+            "evolution_fichier_2": autre.evolution_mensuelle()
+        }
+
+    def simuler_ca(self, variation_prix=0, variation_volume=0):
+        """Projette le chiffre d affaires selon deux variations en pourcentage."""
+        error = self.check_columns(["Chiffre_Affaires"])
+        if error: return error
+        ca_actuel = float(self.df["Chiffre_Affaires"].sum())
+        ca_projete = ca_actuel * (1 + variation_prix / 100) * (1 + variation_volume / 100)
+        return {
+            "ca_actuel": round(ca_actuel, 2),
+            "variation_prix": variation_prix,
+            "variation_volume": variation_volume,
+            "ca_projete": round(ca_projete, 2),
+            "difference": round(ca_projete - ca_actuel, 2),
+            "variation_totale": round((ca_projete / ca_actuel - 1) * 100, 2) if ca_actuel else 0
+        }
+
     def get_tool(self, tool_name, arguments=None):
         """
         Execute l'outil demande.

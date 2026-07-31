@@ -98,3 +98,21 @@ def save_session(file_name, session):
     )
 
     save_memory(data)
+
+
+
+def get_alerts():
+    return load_memory().get("alerts", [])
+
+def save_alert(alert):
+    data = load_memory()
+    alerts = data.setdefault("alerts", [])
+    alert["alert_id"] = alert.get("alert_id", str(uuid4()))
+    data["alerts"] = [item for item in alerts if item.get("alert_id") != alert["alert_id"]]
+    data["alerts"].insert(0, alert)
+    save_memory(data)
+
+def delete_alert(alert_id):
+    data = load_memory()
+    data["alerts"] = [item for item in data.get("alerts", []) if item.get("alert_id") != alert_id]
+    save_memory(data)

@@ -2,5 +2,7 @@ groq
 python-dotenv
 pandas
 openpyxl
+xlrd
 streamlit
 pytest
+schedule

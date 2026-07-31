@@ -242,7 +242,8 @@ class ExcelAgent:
                     "question": question,
                     "outil": "unknown_tool",
                     "donnees_brutes": None,
-                    "reponse": self.unknown_tool_response()
+                    "reponse": self.unknown_tool_response(),
+                    "questions_suggerees": POSSIBLE_QUESTIONS[:3]
                 }
 
             messages.append({
@@ -268,19 +269,38 @@ class ExcelAgent:
                     "content": json.dumps(result, ensure_ascii=False, default=str)
                 })
 
+            messages.append({
+                "role": "user",
+                "content": (
+                    "Reponds exclusivement avec un objet JSON contenant une reponse naturelle "
+                    "et une liste questions_suggerees de trois questions courtes, pertinentes "
+                    "et realisables avec les outils Excel disponibles."
+                )
+            })
+
             final_completion = self.client.chat.completions.create(
                 model=self.model,
                 messages=messages,
+                response_format={"type": "json_object"},
                 temperature=0.3
             )
 
-            response = final_completion.choices[0].message.content.strip()
+            final_content = final_completion.choices[0].message.content.strip()
+            try:
+                final_result = json.loads(final_content)
+                response = final_result.get("reponse", final_content)
+                suggestions = final_result.get("questions_suggerees", [])[:3]
+                suggestions = [item for item in suggestions if isinstance(item, str)]
+            except json.JSONDecodeError:
+                response = final_content
+                suggestions = []
 
             return {
                 "question": question,
                 "outil": used_tools[0] if len(used_tools) == 1 else used_tools,
                 "donnees_brutes": raw_results[used_tools[0]] if len(used_tools) == 1 else raw_results,
-                "reponse": response
+                "reponse": response,
+                "questions_suggerees": suggestions
             }
 
         except APIStatusError as e:

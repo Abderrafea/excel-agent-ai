@@ -8,6 +8,9 @@ L'application utilise le Tool Calling natif de GroqCloud : le modele choisit dir
 
 - Interface web avec Streamlit
 - Upload obligatoire d'un fichier Excel depuis l'interface
+- Import simultane d'un nombre quelconque de fichiers Excel
+- Fichiers importes automatiquement dans `imports/` et recharges au demarrage
+- Detection des doublons par contenu et gestion des noms identiques
 - Zone de saisie pour poser une question
 - Reponse en langage naturel
 - Historique des echanges sauvegarde en JSON
@@ -88,6 +91,12 @@ http://localhost:8501
 
 Dans la barre laterale, l'utilisateur doit importer son propre fichier Excel avant de poser une question. Apres l'import, les sessions sauvegardees de ce fichier sont affichees et peuvent etre selectionnees.
 
+Les fichiers selectionnes sont automatiquement copies dans `imports/`, sans
+bouton de confirmation. Au prochain demarrage,
+ils apparaissent automatiquement dans la liste `Fichier a analyser`. Un fichier
+dont le contenu est deja present n'est pas copie une deuxieme fois. Si deux
+fichiers differents portent le meme nom, un suffixe unique est ajoute au second.
+
 ## Memoire persistante
 
 Les conversations sont sauvegardees dans :
@@ -133,6 +142,34 @@ python -m pytest tests -q
 ```
 
 Les tests valident les fonctions principales de `src/tools.py` sur un petit jeu de donnees Excel cree en memoire.
+
+## Rapports programmes
+
+Configurer dans `.env` le fichier permanent a analyser, la frequence et les
+parametres SMTP en suivant `.env.example`.
+
+Tester la generation sans envoyer d'email :
+
+```powershell
+python src\report_scheduler.py --once --no-email
+```
+
+Tester la generation et l'envoi :
+
+```powershell
+python src\report_scheduler.py --once
+```
+
+Demarrer le planificateur continu :
+
+```powershell
+python src\report_scheduler.py
+```
+
+En mode `weekly`, le jour est defini par `REPORT_WEEKDAY`. En mode `monthly`,
+le jour du mois est defini par `REPORT_MONTH_DAY`. Le processus Python doit
+rester ouvert. Pour une execution independante, lancer la commande `--once`
+avec le Planificateur de taches Windows ou cron.
 
 ## Structure du projet
 
