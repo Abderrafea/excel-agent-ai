@@ -102,17 +102,74 @@ def save_session(file_name, session):
 
 
 def get_alerts():
-    return load_memory().get("alerts", [])
+    alerts = load_memory().get("alerts", [])
+    unique_alerts = []
+    seen_types = set()
+    for alert in alerts:
+        alert_type = alert.get("type")
+        if alert_type not in seen_types:
+            unique_alerts.append(alert)
+            seen_types.add(alert_type)
+    return unique_alerts
 
 def save_alert(alert):
     data = load_memory()
     alerts = data.setdefault("alerts", [])
     alert["alert_id"] = alert.get("alert_id", str(uuid4()))
-    data["alerts"] = [item for item in alerts if item.get("alert_id") != alert["alert_id"]]
+    data["alerts"] = [
+        item
+        for item in alerts
+        if item.get("type") != alert.get("type")
+    ]
     data["alerts"].insert(0, alert)
     save_memory(data)
 
 def delete_alert(alert_id):
     data = load_memory()
     data["alerts"] = [item for item in data.get("alerts", []) if item.get("alert_id") != alert_id]
+    save_memory(data)
+
+
+def get_annotations(file_name):
+    annotations = load_memory().get("annotations", [])
+    return sorted(
+        [
+            annotation
+            for annotation in annotations
+            if annotation.get("file_name") == file_name
+        ],
+        key=lambda annotation: annotation.get("created_at", ""),
+        reverse=True,
+    )
+
+
+def save_annotation(annotation):
+    data = load_memory()
+    annotations = data.setdefault("annotations", [])
+    annotation["annotation_id"] = annotation.get(
+        "annotation_id",
+        str(uuid4()),
+    )
+    annotation["created_at"] = annotation.get(
+        "created_at",
+        current_time(),
+    )
+    data["annotations"] = [
+        saved_annotation
+        for saved_annotation in annotations
+        if saved_annotation.get("annotation_id")
+        != annotation["annotation_id"]
+    ]
+    data["annotations"].insert(0, annotation)
+    save_memory(data)
+    return annotation
+
+
+def delete_annotation(annotation_id):
+    data = load_memory()
+    data["annotations"] = [
+        annotation
+        for annotation in data.get("annotations", [])
+        if annotation.get("annotation_id") != annotation_id
+    ]
     save_memory(data)

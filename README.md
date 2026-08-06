@@ -15,6 +15,12 @@ L'application utilise le Tool Calling natif de GroqCloud : le modele choisit dir
 - Reponse en langage naturel
 - Historique des echanges sauvegarde en JSON
 - Details techniques optionnels : outil utilise et donnees brutes
+- Choix des graphiques par le LLM avec l'outil `generate_chart`
+- Alerte automatique si la baisse mensuelle du CA depasse le seuil configure
+- Simulateur what-if du CA selon les variations du prix et de la quantite vendue
+- Annotations persistantes sur une reponse, une donnee ou un graphique
+- Partage d'une session par un lien temporaire en lecture seule
+- Detection multi-fichiers des clients a risque avec explication naturelle par Groq
 - Gestion des questions mal comprises avec propositions de reformulation
 - Gestion des questions combinees avec plusieurs outils si necessaire
 - Sessions organisees par fichier Excel, du plus recent au plus ancien
@@ -48,6 +54,12 @@ L'agent peut appeler ces fonctions Python :
 - `top_ventes` : affiche les meilleures ventes individuelles
 - `ventes_par_periode` : analyse les ventes entre deux dates
 - `comparaison_mois` : compare deux mois entre eux
+- `simuler_ca` : projette le CA apres une variation du prix et de la quantite vendue
+- `clients_a_risque` : compare les deux mois les plus recents, calcule un score transparent et explique les causes du risque
+
+Pour l'analyse des risques, selectionnez un ou plusieurs fichiers compatibles
+dans le panneau `Clients a risque`. Python calcule les indicateurs et le score ;
+Groq utilise ensuite uniquement ces resultats pour rediger l'explication.
 
 ## Installation
 
@@ -71,9 +83,13 @@ Creer un fichier `.env` a la racine du projet avec :
 ```env
 GROQ_API_KEY=ta_cle_api_groq
 MODEL_NAME=meta-llama/llama-4-scout-17b-16e-instruct
+APP_BASE_URL=http://localhost:8501
 ```
 
 `GROQ_API_KEY` est obligatoire, car le projet utilise GroqCloud par defaut.
+
+`APP_BASE_URL` doit contenir l'adresse publique de l'application apres son
+deploiement afin que les liens partages soient accessibles aux destinataires.
 
 ## Execution
 
@@ -175,7 +191,7 @@ avec le Planificateur de taches Windows ou cron.
 
 ```text
 agent_excel_project/
-Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ data/
+|-- imports/
 Ã¢â€â€š   Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬ ventes.xlsx
 Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ src/
 Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ agent.py
@@ -196,7 +212,7 @@ agent_excel_project/
 - `src/tools.py` : fonctions Python appelees par le modele pour analyser le fichier Excel
 - `tests/test_tools.py` : tests unitaires des outils Excel
 - `src/main.py` : version terminal optionnelle
-- `data/ventes.xlsx` : fichier d'exemple pour les tests manuels
+- `imports/` : fichiers Excel ajoutes depuis l'interface
 
 ## Exemples de questions
 
@@ -208,6 +224,7 @@ Quels sont les clients inactifs ?
 Affiche les meilleures ventes individuelles.
 Analyse les ventes entre 2026-01-01 et 2026-02-28.
 Compare janvier 2026 et fevrier 2026.
+Quels clients sont a risque et pourquoi ?
 ```
 
 ## Remarque

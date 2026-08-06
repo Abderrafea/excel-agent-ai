@@ -131,3 +131,28 @@ def test_get_tool_with_arguments():
     )
 
     assert result["chiffre_affaires_total"] == 6500
+
+
+def test_simuler_ca_avec_hausse_du_prix_et_baisse_de_la_quantite():
+    tools = ExcelTools(create_test_file())
+    result = tools.get_tool(
+        "simuler_ca",
+        {"variation_prix": 10, "variation_quantite": -20},
+    )
+
+    assert result["ca_actuel"] == 17500
+    assert result["ca_projete"] == 15400
+    assert result["difference"] == -2100
+    assert result["variation_totale"] == -12
+
+
+def test_clients_a_risque_is_available_through_get_tool():
+    tools = ExcelTools(create_test_file())
+    result = tools.get_tool(
+        "clients_a_risque",
+        {"seuil_score": 0, "limite": 10},
+    )
+
+    assert result["periode_precedente"] == "2026-01"
+    assert result["periode_recente"] == "2026-02"
+    assert result["clients_retournes"] == 3

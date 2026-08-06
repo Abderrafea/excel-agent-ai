@@ -2,10 +2,13 @@ from pathlib import Path
 
 import pandas as pd
 
+from risk_analysis import analyze_client_risk, filter_risk_result
+
 
 class ExcelTools:
-    def __init__(self, file_path):
+    def __init__(self, file_path, risk_files=None):
         self.file_path = file_path
+        self.risk_files = list(risk_files or [file_path])
 
         if isinstance(file_path, (str, Path)):
             path = Path(file_path)
@@ -223,20 +226,43 @@ class ExcelTools:
             "evolution_fichier_2": autre.evolution_mensuelle()
         }
 
-    def simuler_ca(self, variation_prix=0, variation_volume=0):
-        """Projette le chiffre d affaires selon deux variations en pourcentage."""
+    def simuler_ca(self, variation_prix=0, variation_quantite=0):
+        """Projette le chiffre d affaires selon les variations du prix et de la quantite."""
         error = self.check_columns(["Chiffre_Affaires"])
-        if error: return error
+        if error:
+            return error
+
+        variation_prix = float(variation_prix)
+        variation_quantite = float(variation_quantite)
+        if variation_prix < -100 or variation_quantite < -100:
+            return "Les variations ne peuvent pas etre inferieures a -100 %."
+
         ca_actuel = float(self.df["Chiffre_Affaires"].sum())
-        ca_projete = ca_actuel * (1 + variation_prix / 100) * (1 + variation_volume / 100)
+        coefficient_prix = 1 + variation_prix / 100
+        coefficient_quantite = 1 + variation_quantite / 100
+        ca_projete = ca_actuel * coefficient_prix * coefficient_quantite
+
         return {
             "ca_actuel": round(ca_actuel, 2),
             "variation_prix": variation_prix,
-            "variation_volume": variation_volume,
+            "variation_quantite": variation_quantite,
             "ca_projete": round(ca_projete, 2),
             "difference": round(ca_projete - ca_actuel, 2),
             "variation_totale": round((ca_projete / ca_actuel - 1) * 100, 2) if ca_actuel else 0
         }
+
+    def clients_a_risque(self, seuil_score=30, limite=10):
+        """Detecte et segmente les clients a partir des periodes selectionnees."""
+        try:
+            result = analyze_client_risk(self.risk_files)
+        except ValueError as error:
+            return f"Analyse des risques impossible : {error}"
+
+        return filter_risk_result(
+            result,
+            minimum_score=seuil_score,
+            limit=limite,
+        )
 
     def get_tool(self, tool_name, arguments=None):
         """
@@ -256,6 +282,8 @@ class ExcelTools:
             "top_ventes": self.top_ventes,
             "ventes_par_periode": self.ventes_par_periode,
             "comparaison_mois": self.comparaison_mois,
+            "simuler_ca": self.simuler_ca,
+            "clients_a_risque": self.clients_a_risque,
         }
 
         outil = outils.get(tool_name)

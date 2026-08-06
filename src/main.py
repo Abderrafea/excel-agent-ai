@@ -6,7 +6,19 @@ def main():
     print("        Agent IA pour Excel")
     print("=" * 60)
 
-    excel_file = Path(__file__).resolve().parent.parent / "data" / "ventes.xlsx"
+    imports_dir = Path(__file__).resolve().parent.parent / "imports"
+    excel_files = sorted(
+        [*imports_dir.glob("*.xlsx"), *imports_dir.glob("*.xls")],
+        key=lambda path: path.stat().st_mtime,
+        reverse=True,
+    )
+
+    if not excel_files:
+        print("Aucun fichier Excel dans le dossier imports.")
+        print("Importez d'abord un fichier depuis l'interface Streamlit.")
+        return
+
+    excel_file = excel_files[0]
 
     try:
         from agent import ExcelAgent
