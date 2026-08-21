@@ -4,6 +4,7 @@ __pycache__/
 .test_tmp/
 .env
 venv/
-memory/
 imports/
 reports/
+outputs/
+pytest-cache-files-*/

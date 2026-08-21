@@ -1,0 +1,893 @@
+@if (sharedReportMode()) {
+  <main class="shared-report-page">
+    <header class="shared-report-header">
+      <div class="brand">
+        <span class="brand-mark"><app-icon name="Sheet" [size]="21" /></span>
+        <span><strong>Agent Excel</strong><small>Rapport en lecture seule</small></span>
+      </div>
+      <button type="button" class="icon-button" [title]="theme() === 'light' ? 'Activer le thème sombre' : 'Activer le thème clair'" (click)="toggleTheme()">
+        <app-icon [name]="theme() === 'light' ? 'Moon' : 'Sun'" [size]="19" />
+      </button>
+    </header>
+    @if (publicReport(); as report) {
+      <article class="shared-report-content">
+        <div class="shared-report-title">
+          <p class="eyebrow">{{ report.file_name }}</p>
+          <h1>{{ report.title }}</h1>
+          <p>Créé le {{ formatDate(report.created_at, true) }} · Disponible jusqu’au {{ formatDate(report.expires_at) }}</p>
+        </div>
+
+        @if (report.overview; as overview) {
+          <section class="metric-grid shared-report-metrics" aria-label="Indicateurs du rapport">
+            <article class="metric-tile">
+              <span class="metric-icon green"><app-icon name="Banknote" [size]="19" /></span>
+              <div><small>Chiffre d’affaires</small><strong>{{ overview.total_revenue | number:'1.0-0':'fr' }} DH</strong><span>Total du fichier</span></div>
+            </article>
+            <article class="metric-tile">
+              <span class="metric-icon blue"><app-icon name="ShoppingCart" [size]="19" /></span>
+              <div><small>Lignes de vente</small><strong>{{ overview.row_count | number:'1.0-0':'fr' }}</strong><span>Transactions analysées</span></div>
+            </article>
+            <article class="metric-tile">
+              <span class="metric-icon amber"><app-icon name="Users" [size]="19" /></span>
+              <div><small>Clients actifs</small><strong>{{ overview.active_clients | number:'1.0-0':'fr' }}</strong><span>Clients avec ventes</span></div>
+            </article>
+            <article class="metric-tile">
+              <span class="metric-icon red"><app-icon name="CalendarDays" [size]="19" /></span>
+              <div><small>Périodes couvertes</small><strong>{{ overview.monthly_revenue.length }}</strong><span>Mois analysés</span></div>
+            </article>
+          </section>
+
+          <div class="shared-report-charts">
+            <section class="data-panel shared-chart-panel">
+              <div class="panel-heading"><div><h3>Évolution mensuelle</h3><p>Chiffre d’affaires en DH</p></div><app-icon name="ChartLine" [size]="18" /></div>
+              <div class="chart-canvas">
+                <div class="line-chart" aria-label="Évolution mensuelle du chiffre d’affaires">
+                  <svg viewBox="0 0 360 170" role="img">
+                    <path class="chart-grid" d="M30 25H345M30 75H345M30 125H345" />
+                    <polygon class="line-area" [attr.points]="publicMonthlyLineAreaPoints()" />
+                    <polyline class="line-stroke" [attr.points]="publicMonthlyLinePoints()" />
+                  </svg>
+                  <div class="line-labels">
+                    @for (item of publicMonthlyChartData(); track item.label) {
+                      <small>{{ item.label }}</small>
+                    }
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="data-panel shared-chart-panel">
+              <div class="panel-heading"><div><h3>Meilleurs clients</h3><p>Contribution au chiffre d’affaires</p></div><app-icon name="ChartColumn" [size]="18" /></div>
+              <div class="chart-canvas">
+                <div class="bar-chart" aria-label="Chiffre d’affaires des meilleurs clients" [style.grid-template-columns]="'repeat(' + publicTopClientChartData().length + ', minmax(0, 1fr))'">
+                  @for (item of publicTopClientChartData(); track item.label) {
+                    <div class="bar-item" [title]="item.label + ' : ' + item.value + ' DH'">
+                      <span [style.--bar-height.%]="item.height" [style.background]="item.color"></span>
+                      <small>{{ item.label }}</small>
+                    </div>
+                  }
+                </div>
+              </div>
+            </section>
+          </div>
+        }
+
+        @if (report.displayed_chart && publicDisplayedChartData().length) {
+          <section class="data-panel shared-custom-chart">
+            <div class="panel-heading"><div><p class="eyebrow">Graphique enregistré</p><h3>{{ report.displayed_chart.title }}</h3></div><span class="tag low">{{ publicDisplayedChartType() }}</span></div>
+            <div class="chart-canvas">
+              @if (publicDisplayedChartType() === 'barres') {
+                <div class="bar-chart" aria-label="Graphique enregistré en barres" [style.grid-template-columns]="'repeat(' + publicDisplayedChartData().length + ', minmax(0, 1fr))'">
+                  @for (item of publicDisplayedChartData(); track item.label) {
+                    <div class="bar-item" [title]="item.label + ' : ' + item.value"><span [style.--bar-height.%]="item.height" [style.background]="item.color"></span><small>{{ item.label }}</small></div>
+                  }
+                </div>
+              } @else if (publicDisplayedChartType() === 'ligne') {
+                <div class="line-chart" aria-label="Graphique enregistré en ligne">
+                  <svg viewBox="0 0 360 170" role="img"><path class="chart-grid" d="M30 25H345M30 75H345M30 125H345" /><polygon class="line-area" [attr.points]="publicLineAreaPoints()" /><polyline class="line-stroke" [attr.points]="publicLinePoints()" /></svg>
+                  <div class="line-labels">@for (item of publicDisplayedChartData(); track item.label) {<small>{{ item.label }}</small>}</div>
+                </div>
+              } @else {
+                <div class="pie-layout">
+                  <div class="pie-chart" aria-label="Graphique enregistré en camembert" [style.background]="publicPieGradient()"></div>
+                  <ul class="chart-legend">@for (item of publicDisplayedChartData(); track item.label) {<li><span [style.background]="item.color"></span>{{ item.label }} <strong>{{ item.percentage }} %</strong></li>}</ul>
+                </div>
+              }
+            </div>
+          </section>
+        }
+
+        @if (report.exchanges.length) {
+          <section class="shared-conversation-heading">
+            <p class="eyebrow">Analyse conversationnelle</p>
+            <h2>Questions et réponses</h2>
+          </section>
+          <section class="shared-exchanges">
+            @for (exchange of publicConversationExchanges(); track $index) {
+              <article class="shared-exchange">
+                <span class="exchange-number">{{ $index + 1 }}</span>
+                <div>
+                  <h2>{{ exchange.question }}</h2>
+                  <p>{{ exchange.reponse }}</p>
+                  @if (exchange.chartType && exchange.chartData?.length) {
+                    <section class="inline-chart shared-exchange-chart" [attr.aria-label]="exchange.chartTitle || 'Graphique de la réponse'">
+                      <header>
+                        <app-icon [name]="exchange.chartType === 'camembert' ? 'ChartPie' : exchange.chartType === 'ligne' ? 'ChartLine' : 'ChartColumn'" [size]="16" />
+                        <strong>{{ exchange.chartTitle }}</strong>
+                      </header>
+                      <div class="chart-canvas">
+                        @if (exchange.chartType === 'barres') {
+                          <div
+                            class="bar-chart"
+                            aria-label="Graphique en barres de la réponse"
+                            [style.grid-template-columns]="'repeat(' + exchange.chartData!.length + ', minmax(0, 1fr))'"
+                            [style.min-width.px]="messageChartMinimumWidth(exchange.chartData!)"
+                          >
+                            @for (item of exchange.chartData!; track item.label) {
+                              <div class="bar-item" [title]="item.label + ' : ' + item.value">
+                                <span [style.--bar-height.%]="item.height" [style.background]="item.color"></span>
+                                <small>{{ item.label }}</small>
+                              </div>
+                            }
+                          </div>
+                        } @else if (exchange.chartType === 'ligne') {
+                          <div class="line-chart" aria-label="Graphique en ligne de la réponse">
+                            <svg viewBox="0 0 360 170" role="img">
+                              <path class="chart-grid" d="M30 25H345M30 75H345M30 125H345" />
+                              <polygon class="line-area" [attr.points]="messageLineAreaPoints(exchange.chartData!)" />
+                              <polyline class="line-stroke" [attr.points]="messageLinePoints(exchange.chartData!)" />
+                            </svg>
+                            <div class="line-labels">
+                              @for (item of exchange.chartData!; track item.label) {
+                                <small>{{ item.label }}</small>
+                              }
+                            </div>
+                          </div>
+                        } @else {
+                          <div class="pie-layout">
+                            <div
+                              class="pie-chart"
+                              aria-label="Graphique en camembert de la réponse"
+                              [style.background]="messagePieGradient(exchange.chartData!)"
+                            ></div>
+                            <ul class="chart-legend">
+                              @for (item of exchange.chartData!; track item.label) {
+                                <li><span [style.background]="item.color"></span>{{ item.label }} <strong>{{ item.percentage }} %</strong></li>
+                              }
+                            </ul>
+                          </div>
+                        }
+                      </div>
+                    </section>
+                  }
+                  @if (exchange.outil) {
+                    <small>Analyse : {{ exchange.outil }}</small>
+                  }
+                </div>
+              </article>
+            }
+          </section>
+        }
+      </article>
+    } @else if (apiError()) {
+      <div class="shared-report-error"><app-icon name="FileWarning" [size]="30" /><strong>{{ apiError() }}</strong></div>
+    } @else {
+      <div class="shared-report-error"><app-icon name="LoaderCircle" [size]="30" /><strong>Chargement du rapport</strong></div>
+    }
+  </main>
+} @else {
+<div class="app-shell">
+  @if (mobileMenuOpen()) {
+    <button class="scrim" aria-label="Fermer le menu" (click)="mobileMenuOpen.set(false)"></button>
+  }
+
+  <aside class="sidebar" [class.is-open]="mobileMenuOpen()">
+    <div class="brand">
+      <span class="brand-mark"><app-icon name="Sheet" [size]="21" /></span>
+      <span>
+        <strong>Agent Excel</strong>
+        <small>Analyse commerciale</small>
+      </span>
+    </div>
+
+    <nav class="primary-nav" aria-label="Navigation principale">
+      <span class="nav-label">Espace de travail</span>
+      @for (item of navigation; track item.id) {
+        <button
+          type="button"
+          class="nav-item"
+          [class.active]="activeSection() === item.id"
+          (click)="setSection(item.id)"
+        >
+          <app-icon [name]="item.icon" [size]="18" />
+          <span>{{ item.label }}</span>
+          @if (item.id === 'alerts') {
+            <span class="nav-count">{{ alertRules().length }}</span>
+          }
+        </button>
+      }
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="connection-state">
+        <span class="status-dot" [class.offline]="connectionState() === 'offline'"></span>
+        <span>
+          <strong>{{ connectionLabel() }}</strong>
+          <small>{{ groqConfigured() ? 'GroqCloud configuré' : 'Clé Groq absente' }}</small>
+        </span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main-column">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button
+          type="button"
+          class="icon-button mobile-menu"
+          title="Ouvrir le menu"
+          (click)="mobileMenuOpen.set(true)"
+        >
+          <app-icon name="Menu" [size]="20" />
+        </button>
+        <div>
+          <span class="breadcrumb">Agent Excel / {{ pageTitle() }}</span>
+          <h1>{{ pageTitle() }}</h1>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        @if (alertNotifications().length) {
+          <button
+            type="button"
+            class="icon-button notification-button"
+            title="Afficher les alertes"
+            (click)="setSection('alerts')"
+          >
+            <app-icon name="BellRing" [size]="18" />
+            <span>{{ alertNotifications().length }}</span>
+          </button>
+        }
+        <label class="file-context">
+          <app-icon name="FileSpreadsheet" [size]="17" />
+          <select
+            aria-label="Fichier actif"
+            [ngModel]="selectedFileId()"
+            (ngModelChange)="selectFile($event)"
+          >
+            @for (file of files(); track file.id) {
+              <option [value]="file.id">{{ file.name }}</option>
+            }
+            @if (!files().length) {
+              <option value="">Aucun fichier</option>
+            }
+          </select>
+        </label>
+        <button
+          type="button"
+          class="icon-button"
+          [title]="theme() === 'light' ? 'Activer le thème sombre' : 'Activer le thème clair'"
+          (click)="toggleTheme()"
+        >
+          <app-icon [name]="theme() === 'light' ? 'Moon' : 'Sun'" [size]="19" />
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      @if (apiError()) {
+        <div class="api-error" role="alert">
+          <app-icon name="CircleAlert" [size]="17" />
+          <span>{{ apiError() }}</span>
+          <button type="button" class="icon-button" title="Fermer" (click)="apiError.set('')">
+            <app-icon name="X" [size]="16" />
+          </button>
+        </div>
+      }
+
+
+      @if (alertNotifications().length) {
+        <section class="alert-notifications" aria-live="polite" aria-label="Alertes détectées">
+          <header>
+            <span class="alert-notification-icon"><app-icon name="BellRing" [size]="18" /></span>
+            <div>
+              <strong>{{ alertNotifications().length }} alerte(s) détectée(s)</strong>
+              <p>Les seuils enregistrés ont été vérifiés automatiquement après l’import.</p>
+            </div>
+            <button type="button" class="icon-button" title="Tout fermer" (click)="dismissAllAlertNotifications()">
+              <app-icon name="X" [size]="16" />
+            </button>
+          </header>
+          <div class="alert-notification-list">
+            @for (notification of alertNotifications(); track notification.id) {
+              <article>
+                <div>
+                  <strong>{{ notification.fileName }}</strong>
+                  <p>
+                    Le chiffre d’affaires a baissé de {{ notification.baisse_pourcentage | number:'1.0-2':'fr' }} %
+                    entre {{ formatAlertMonth(notification.mois_precedent) }} et {{ formatAlertMonth(notification.mois_actuel) }}.
+                  </p>
+                  <small>
+                    {{ notification.ca_precedent | number:'1.0-0':'fr' }} DH →
+                    {{ notification.ca_actuel | number:'1.0-0':'fr' }} DH · Seuil {{ notification.seuil | number:'1.0-2':'fr' }} %
+                  </small>
+                </div>
+                <button type="button" class="icon-button" title="Fermer cette alerte" (click)="dismissAlertNotification(notification.id)">
+                  <app-icon name="X" [size]="15" />
+                </button>
+              </article>
+            }
+          </div>
+        </section>
+      }
+
+      @switch (activeSection()) {
+        @case ('analyse') {
+          <section class="section-heading">
+            <div>
+              <p class="eyebrow">Session en cours</p>
+              <h2>Interroger vos ventes</h2>
+            </div>
+            <button class="secondary-button" type="button" [disabled]="!selectedFile()" (click)="startNewSession()">
+              <app-icon name="Plus" [size]="17" />
+              Nouvelle session
+            </button>
+          </section>
+
+          <div class="analysis-layout">
+            <section class="chat-panel" aria-label="Conversation avec l’agent">
+              <div class="chat-context">
+                <span><app-icon name="FileSpreadsheet" [size]="17" /> {{ selectedFile()?.name || 'Aucun fichier actif' }}</span>
+                @if (sessions().length) {
+                  <select
+                    aria-label="Session active"
+                    [ngModel]="currentSessionId()"
+                    (ngModelChange)="selectSession($event)"
+                  >
+                    @for (session of sessions(); track session.session_id) {
+                      <option [value]="session.session_id">{{ session.title }}</option>
+                    }
+                  </select>
+                } @else {
+                  <span>Nouvelle session</span>
+                }
+              </div>
+
+              <div class="message-list">
+                @for (message of messages(); track message.id) {
+                  <article class="message" [class.user-message]="message.role === 'user'">
+                    <div class="message-body">
+                      <div class="message-meta">
+                        <strong>{{ message.role === 'assistant' ? 'Agent :' : 'Vous :' }}</strong>
+                      </div>
+                      <p>{{ message.content }}</p>
+
+                      @if (message.role === 'assistant' && message.chartType && message.chartData?.length) {
+                        <section class="inline-chart" [attr.aria-label]="message.chartTitle || 'Graphique généré par l’agent'">
+                          <header>
+                            <app-icon
+                              [name]="message.chartType === 'camembert' ? 'ChartPie' : message.chartType === 'ligne' ? 'ChartLine' : 'ChartColumn'"
+                              [size]="17"
+                            />
+                            <strong>{{ message.chartTitle }}</strong>
+                          </header>
+                          <div class="chart-canvas">
+                            @if (message.chartType === 'barres') {
+                              <div
+                                class="bar-chart"
+                                aria-label="Graphique en barres"
+                                [style.grid-template-columns]="'repeat(' + message.chartData!.length + ', minmax(0, 1fr))'"
+                                [style.min-width.px]="messageChartMinimumWidth(message.chartData!)"
+                              >
+                                @for (item of message.chartData!; track item.label) {
+                                  <div class="bar-item" [title]="item.label + ' : ' + item.value">
+                                    <span [style.--bar-height.%]="item.height" [style.background]="item.color"></span>
+                                    <small>{{ item.label }}</small>
+                                  </div>
+                                }
+                              </div>
+                            } @else if (message.chartType === 'ligne') {
+                              <div class="line-chart" aria-label="Graphique en ligne">
+                                <svg viewBox="0 0 360 170" role="img">
+                                  <path class="chart-grid" d="M30 25H345M30 75H345M30 125H345" />
+                                  <polygon class="line-area" [attr.points]="messageLineAreaPoints(message.chartData!)" />
+                                  <polyline class="line-stroke" [attr.points]="messageLinePoints(message.chartData!)" />
+                                </svg>
+                                <div class="line-labels">
+                                  @for (item of message.chartData!; track item.label) {
+                                    <small>{{ item.label }}</small>
+                                  }
+                                </div>
+                              </div>
+                            } @else {
+                              <div class="pie-layout">
+                                <div
+                                  class="pie-chart"
+                                  aria-label="Diagramme en camembert"
+                                  [style.background]="messagePieGradient(message.chartData!)"
+                                ></div>
+                                <ul class="chart-legend">
+                                  @for (item of message.chartData!; track item.label) {
+                                    <li>
+                                      <span [style.background]="item.color"></span>
+                                      {{ item.label }}
+                                      <strong>{{ item.percentage }} %</strong>
+                                    </li>
+                                  }
+                                </ul>
+                              </div>
+                            }
+                          </div>
+                        </section>
+                      }
+
+                      @if (message.role === 'assistant' && message.tool) {
+                        <details class="technical-details">
+                          <summary>
+                            <app-icon name="Wrench" [size]="15" />
+                            Détails techniques
+                          </summary>
+                          <dl>
+                            <div><dt>Outil</dt><dd>{{ message.tool }}</dd></div>
+                            <div><dt>Données</dt><dd><code>{{ formatRawData(message.rawData) }}</code></dd></div>
+                          </dl>
+                        </details>
+                      }
+
+                      @if (message.suggestions?.length) {
+                        <div class="suggestions" aria-label="Questions suggérées">
+                          @for (suggestion of message.suggestions; track suggestion) {
+                            <button type="button" (click)="sendQuestion(suggestion)">
+                              {{ suggestion }}
+                              <app-icon name="ArrowUpRight" [size]="14" />
+                            </button>
+                          }
+                        </div>
+                      }
+                    </div>
+                  </article>
+                }
+
+                @if (isThinking()) {
+                  <article class="message">
+                    <div class="message-body">
+                      <div class="message-meta"><strong>Agent :</strong></div>
+                      <div class="thinking"><span></span><span></span><span></span></div>
+                    </div>
+                  </article>
+                }
+
+                @if (!messages().length && !isThinking()) {
+                  <div class="empty-state chat-empty">
+                    <app-icon name="MessagesSquare" [size]="26" />
+                    <strong>Aucune question dans cette session</strong>
+                  </div>
+                }
+              </div>
+
+              <div class="composer">
+                <textarea
+                  [(ngModel)]="question"
+                  (keydown)="handleQuestionKeydown($event)"
+                  rows="2"
+                  placeholder="Ex. Compare le chiffre d’affaires des deux trimestres"
+                  aria-label="Votre question"
+                ></textarea>
+                <div class="composer-footer">
+                  <span><app-icon name="ShieldCheck" [size]="14" /> Le fichier reste dans votre espace</span>
+                  <button
+                    type="button"
+                    class="send-button"
+                    title="Envoyer la question"
+                    [disabled]="!question.trim() || isThinking() || !selectedFile()"
+                    (click)="sendQuestion()"
+                  >
+                    <app-icon name="ArrowUp" [size]="18" />
+                  </button>
+                </div>
+              </div>
+            </section>
+
+          </div>
+        }
+
+        @case ('overview') {
+          <section class="section-heading">
+            <div>
+              <p class="eyebrow">{{ overviewPeriod() }}</p>
+              <h2>Vue d’ensemble</h2>
+              <p>{{ selectedFile()?.name || 'Importez un fichier Excel pour afficher ses indicateurs.' }}</p>
+            </div>
+            <button class="secondary-button" type="button" [disabled]="!selectedFile()" (click)="refreshActiveFile()">
+              <app-icon name="RefreshCw" [size]="16" /> Actualiser
+            </button>
+          </section>
+
+          <section class="metric-grid" aria-label="Indicateurs principaux">
+            <article class="metric-tile">
+              <span class="metric-icon green"><app-icon name="Banknote" [size]="19" /></span>
+              <div>
+                <small>Chiffre d’affaires</small>
+                <strong>{{ (overview()?.total_revenue || 0) | number:'1.0-0':'fr' }} DH</strong>
+                @if (comparison()) {
+                  <span [class.positive]="comparison()!.variation_pourcentage >= 0" [class.negative]="comparison()!.variation_pourcentage < 0">
+                    {{ comparison()!.variation_pourcentage >= 0 ? '+' : '' }}{{ comparison()!.variation_pourcentage }} %
+                  </span>
+                }
+              </div>
+            </article>
+            <article class="metric-tile">
+              <span class="metric-icon blue"><app-icon name="ShoppingCart" [size]="19" /></span>
+              <div><small>Lignes de vente</small><strong>{{ overview()?.row_count || 0 }}</strong><span>Fichier actif</span></div>
+            </article>
+            <article class="metric-tile">
+              <span class="metric-icon amber"><app-icon name="Users" [size]="19" /></span>
+              <div><small>Clients actifs</small><strong>{{ overview()?.active_clients || 0 }}</strong><span>D’après les ventes</span></div>
+            </article>
+            <article class="metric-tile">
+              <span class="metric-icon red"><app-icon name="ShieldAlert" [size]="19" /></span>
+              <div><small>Risques élevés</small><strong>{{ riskResult()?.resume?.eleve || 0 }}</strong><span class="negative">À traiter</span></div>
+            </article>
+          </section>
+
+          <div class="dashboard-grid">
+            <section class="data-panel revenue-panel">
+              <div class="panel-heading">
+                <div><h3>Évolution mensuelle</h3><p>Chiffre d’affaires en DH</p></div>
+                <button class="icon-button" type="button" title="Plus d’options"><app-icon name="Ellipsis" [size]="18" /></button>
+              </div>
+              <div class="monthly-chart">
+                <div class="y-labels"><span>30k</span><span>20k</span><span>10k</span><span>0</span></div>
+                <div class="monthly-plot">
+                  <span class="horizontal-line line-1"></span><span class="horizontal-line line-2"></span><span class="horizontal-line line-3"></span>
+                  <svg viewBox="0 0 640 220" preserveAspectRatio="none" role="img" aria-label="Évolution mensuelle du chiffre d’affaires">
+                    <polygon class="overview-area" [attr.points]="overviewAreaPoints()" />
+                    <polyline class="overview-line" [attr.points]="overviewLinePoints()" />
+                  </svg>
+                  <div class="month-labels">
+                    @for (item of overview()?.monthly_revenue || []; track item.mois) {
+                      <span>{{ item.mois }}</span>
+                    }
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="data-panel attention-panel">
+              <div class="panel-heading"><div><h3>Points d’attention</h3><p>Signaux détectés automatiquement</p></div></div>
+              <ul class="attention-list">
+                @for (client of filteredRiskClients().slice(0, 2); track client.client) {
+                  <li>
+                    <span class="attention-icon" [class]="riskTone(client.score)"><app-icon name="TrendingDown" [size]="17" /></span>
+                    <div><strong>{{ client.client }}</strong><p>{{ client.reason }}</p></div>
+                    <span class="tag" [class]="riskTone(client.score)">{{ client.level }}</span>
+                  </li>
+                }
+                @if (comparison()) {
+                  <li>
+                    <span class="attention-icon" [class.low]="comparison()!.variation_pourcentage >= 0" [class.high]="comparison()!.variation_pourcentage < 0"><app-icon name="BadgeCheck" [size]="17" /></span>
+                    <div><strong>Comparaison des fichiers sélectionnés</strong><p>{{ comparison()!.variation_pourcentage }} % de variation du CA</p></div>
+                    <span class="tag" [class.low]="comparison()!.variation_pourcentage >= 0" [class.high]="comparison()!.variation_pourcentage < 0">{{ comparison()!.variation_pourcentage >= 0 ? 'Hausse' : 'Baisse' }}</span>
+                  </li>
+                }
+              </ul>
+            </section>
+          </div>
+        }
+
+        @case ('comparison') {
+          <section class="section-heading">
+            <div>
+              <p class="eyebrow">Analyse croisée</p>
+              <h2>Comparer deux fichiers</h2>
+            </div>
+          </section>
+
+          @if (files().length < 2) {
+            <section class="data-panel empty-state comparison-empty">
+              <app-icon name="Files" [size]="30" />
+              <strong>Deux fichiers sont nécessaires</strong>
+              <span>Importez une deuxième période pour lancer une comparaison.</span>
+              <button class="primary-button" type="button" (click)="setSection('files')"><app-icon name="Upload" [size]="16" /> Importer des fichiers</button>
+            </section>
+          } @else {
+            <section class="comparison-toolbar" aria-label="Fichiers à comparer">
+              <label>
+                <span>Fichier de référence</span>
+                <select [ngModel]="comparisonFirstFileId()" (ngModelChange)="selectComparisonFirst($event)">
+                  @for (file of files(); track file.id) {
+                    <option [value]="file.id" [disabled]="file.id === comparisonSecondFileId()">{{ file.name }}</option>
+                  }
+                </select>
+              </label>
+              <span class="comparison-separator"><app-icon name="ArrowUpRight" [size]="19" /></span>
+              <label>
+                <span>Fichier à comparer</span>
+                <select [ngModel]="comparisonSecondFileId()" (ngModelChange)="selectComparisonSecond($event)">
+                  @for (file of files(); track file.id) {
+                    <option [value]="file.id" [disabled]="file.id === comparisonFirstFileId()">{{ file.name }}</option>
+                  }
+                </select>
+              </label>
+              <button
+                class="primary-button"
+                type="button"
+                [disabled]="isComparing() || comparisonFirstFileId() === comparisonSecondFileId()"
+                (click)="runComparison()"
+              >
+                <app-icon [name]="isComparing() ? 'LoaderCircle' : 'ChartNoAxesColumn'" [size]="17" />
+                {{ isComparing() ? 'Comparaison en cours' : 'Comparer' }}
+              </button>
+            </section>
+
+            @if (comparison(); as result) {
+              <section class="metric-grid comparison-metrics" aria-label="Résultats de la comparaison">
+                <article class="metric-tile">
+                  <span class="metric-icon green"><app-icon name="FileSpreadsheet" [size]="19" /></span>
+                  <div><small>Fichier de référence</small><strong>{{ result.chiffre_affaires_fichier_1 | number:'1.0-0':'fr' }} DH</strong><span>{{ comparisonFirstFile()?.name }}</span></div>
+                </article>
+                <article class="metric-tile">
+                  <span class="metric-icon blue"><app-icon name="FileSpreadsheet" [size]="19" /></span>
+                  <div><small>Fichier comparé</small><strong>{{ result.chiffre_affaires_fichier_2 | number:'1.0-0':'fr' }} DH</strong><span>{{ comparisonSecondFile()?.name }}</span></div>
+                </article>
+                <article class="metric-tile">
+                  <span class="metric-icon amber"><app-icon name="Banknote" [size]="19" /></span>
+                  <div><small>Écart de chiffre d’affaires</small><strong [class.positive]="result.difference >= 0" [class.negative]="result.difference < 0">{{ result.difference >= 0 ? '+' : '' }}{{ result.difference | number:'1.0-0':'fr' }} DH</strong><span>Deuxième fichier moins référence</span></div>
+                </article>
+                <article class="metric-tile">
+                  <span class="metric-icon" [class.green]="result.variation_pourcentage >= 0" [class.red]="result.variation_pourcentage < 0"><app-icon name="ChartLine" [size]="19" /></span>
+                  <div><small>Variation</small><strong [class.positive]="result.variation_pourcentage >= 0" [class.negative]="result.variation_pourcentage < 0">{{ result.variation_pourcentage >= 0 ? '+' : '' }}{{ result.variation_pourcentage }} %</strong><span>{{ result.variation_pourcentage >= 0 ? 'Hausse' : 'Baisse' }}</span></div>
+                </article>
+              </section>
+
+              <div class="comparison-dashboard">
+                <section class="data-panel comparison-chart-panel">
+                  <div class="panel-heading">
+                    <div><h3>Chiffre d’affaires par mois</h3><p>Comparaison position par position dans chaque période</p></div>
+                    <div class="comparison-legend" aria-label="Légende">
+                      <span><i class="reference"></i>Référence</span>
+                      <span><i class="compared"></i>Comparé</span>
+                    </div>
+                  </div>
+                  <div class="comparison-chart-scroll">
+                    <div class="comparison-bars" role="img" aria-label="Comparaison mensuelle des chiffres d’affaires">
+                      @for (row of comparisonMonthlyRows(); track $index) {
+                        <div class="comparison-bar-group">
+                          <div class="comparison-bar-pair">
+                            <span class="reference" [style.height.%]="row.firstHeight" [title]="row.firstRevenue + ' DH'"></span>
+                            <span class="compared" [style.height.%]="row.secondHeight" [title]="row.secondRevenue + ' DH'"></span>
+                          </div>
+                          <small><span>{{ row.firstMonth }}</span><span>{{ row.secondMonth }}</span></small>
+                        </div>
+                      }
+                    </div>
+                  </div>
+                </section>
+
+                <section class="data-panel comparison-verdict-panel">
+                  <div class="comparison-verdict" [class.negative]="result.variation_pourcentage < 0">
+                    <span><app-icon [name]="result.variation_pourcentage >= 0 ? 'BadgeCheck' : 'TrendingDown'" [size]="22" /></span>
+                    <div><small>Conclusion</small><strong>{{ comparisonVerdict() }}</strong></div>
+                  </div>
+                  <dl class="comparison-details">
+                    <div><dt>Référence</dt><dd>{{ comparisonFirstFile()?.name }}</dd></div>
+                    <div><dt>Fichier comparé</dt><dd>{{ comparisonSecondFile()?.name }}</dd></div>
+                    <div><dt>Période de référence</dt><dd>{{ result.evolution_fichier_1[0]?.mois || '—' }} – {{ result.evolution_fichier_1.at(-1)?.mois || '—' }}</dd></div>
+                    <div><dt>Période comparée</dt><dd>{{ result.evolution_fichier_2[0]?.mois || '—' }} – {{ result.evolution_fichier_2.at(-1)?.mois || '—' }}</dd></div>
+                  </dl>
+                </section>
+              </div>
+
+              <section class="table-section comparison-table">
+                <div class="table-toolbar"><div><h3>Détail mensuel</h3><p>Les mois sont alignés selon leur position dans chaque fichier.</p></div></div>
+                <div class="table-scroll">
+                  <table>
+                    <thead><tr><th>Mois de référence</th><th>CA de référence</th><th>Mois comparé</th><th>CA comparé</th><th>Écart</th><th>Variation</th></tr></thead>
+                    <tbody>
+                      @for (row of comparisonMonthlyRows(); track $index) {
+                        <tr>
+                          <td>{{ row.firstMonth }}</td>
+                          <td>{{ row.firstRevenue | number:'1.0-0':'fr' }} DH</td>
+                          <td>{{ row.secondMonth }}</td>
+                          <td>{{ row.secondRevenue | number:'1.0-0':'fr' }} DH</td>
+                          <td [class.positive]="row.difference >= 0" [class.negative]="row.difference < 0">{{ row.difference >= 0 ? '+' : '' }}{{ row.difference | number:'1.0-0':'fr' }} DH</td>
+                          <td [class.positive]="row.variation >= 0" [class.negative]="row.variation < 0">{{ row.variation >= 0 ? '+' : '' }}{{ row.variation }} %</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            } @else {
+              <section class="data-panel empty-state comparison-empty">
+                <app-icon [name]="isComparing() ? 'LoaderCircle' : 'ChartNoAxesColumn'" [size]="30" />
+                <strong>{{ isComparing() ? 'Calcul de la comparaison' : 'Sélection prête' }}</strong>
+                <span>{{ isComparing() ? 'Les indicateurs sont en cours de calcul.' : 'Lancez la comparaison pour afficher les résultats.' }}</span>
+              </section>
+            }
+          }
+        }
+
+        @case ('files') {
+          <section class="section-heading">
+            <div>
+              <p class="eyebrow">Bibliothèque</p>
+              <h2>Fichiers Excel</h2>
+              <p>Ajoutez vos périodes de vente. Les doublons seront contrôlés par l’API lors de la connexion.</p>
+            </div>
+            <label class="primary-button upload-button" [class.disabled]="isUploading()">
+              <app-icon [name]="isUploading() ? 'LoaderCircle' : 'Upload'" [size]="17" /> {{ isUploading() ? 'Import en cours' : 'Importer' }}
+              <input type="file" accept=".xlsx,.xls" multiple (change)="handleFiles($event)" />
+            </label>
+          </section>
+
+          <label class="drop-zone">
+            <span class="drop-icon"><app-icon name="FileUp" [size]="24" /></span>
+            <strong>Déposez vos fichiers ici</strong>
+            <span>Formats XLSX ou XLS, plusieurs fichiers acceptés</span>
+            <input type="file" accept=".xlsx,.xls" multiple (change)="handleFiles($event)" />
+          </label>
+
+          <section class="table-section">
+            <div class="table-toolbar">
+              <div><h3>{{ files().length }} fichiers</h3><p>La bibliothèque est conservée entre les sessions.</p></div>
+              <div class="search-field"><app-icon name="Search" [size]="16" /><input aria-label="Rechercher un fichier" placeholder="Rechercher" [(ngModel)]="fileSearch" /></div>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th>Fichier</th><th>Période</th><th>Lignes</th><th>Importé</th><th>État</th><th><span class="sr-only">Actions</span></th></tr></thead>
+                <tbody>
+                  @for (file of filteredFiles(); track file.id) {
+                    <tr [class.active-row]="file.id === selectedFileId()">
+                      <td><div class="file-cell"><span><app-icon name="FileSpreadsheet" [size]="19" /></span><div><strong>{{ file.name }}</strong><small>{{ file.size }}</small></div></div></td>
+                      <td>{{ file.id === selectedFileId() ? overviewPeriod() : file.period }}</td><td>{{ file.id === selectedFileId() ? (overview()?.row_count || '—') : file.rows }}</td><td>{{ file.importedAt }}</td>
+                      <td><span class="status-label"><span></span>{{ file.status }}</span></td>
+                      <td class="row-actions">
+                        <button class="icon-button" type="button" title="Analyser" (click)="selectFile(file.id); setSection('analyse')"><app-icon name="ArrowUpRight" [size]="17" /></button>
+                        <button class="icon-button danger-button" type="button" title="Retirer" (click)="removeFile(file.id)"><app-icon name="Trash2" [size]="17" /></button>
+                      </td>
+                    </tr>
+                  }
+                  @if (!filteredFiles().length) {
+                    <tr><td colspan="6"><div class="empty-table">Aucun fichier trouvé</div></td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+
+        @case ('risks') {
+          <section class="section-heading">
+            <div>
+              <p class="eyebrow">Segmentation</p>
+              <h2>Clients à risque</h2>
+              <p>Le score est calculé par des règles vérifiables. L’explication naturelle utilise uniquement ces indicateurs.</p>
+            </div>
+            <button class="primary-button" type="button" [disabled]="!files().length || isLoadingRisks()" (click)="loadRisks()"><app-icon [name]="isLoadingRisks() ? 'LoaderCircle' : 'Play'" [size]="16" /> {{ isLoadingRisks() ? 'Analyse en cours' : 'Relancer l’analyse' }}</button>
+          </section>
+
+          <section class="filter-band">
+            <label><span>Fichiers analysés</span><select [(ngModel)]="riskScope" (change)="loadRisks()"><option value="all">Tous les fichiers</option><option value="active">Fichier actif uniquement</option></select></label>
+            <label class="range-filter"><span>Score minimum <strong>{{ riskThreshold }}</strong></span><input type="range" min="0" max="100" step="5" [(ngModel)]="riskThreshold" (change)="loadRisks()" /></label>
+            <label><span>Nombre de résultats</span><input type="number" min="1" max="100" [(ngModel)]="riskLimit" (change)="loadRisks()" /></label>
+          </section>
+
+          <section class="risk-summary">
+            <div><span class="risk-number high">{{ riskResult()?.resume?.eleve || 0 }}</span><p><strong>Risque élevé</strong><small>Action prioritaire</small></p></div>
+            <div><span class="risk-number medium">{{ riskResult()?.resume?.moyen || 0 }}</span><p><strong>Risque moyen</strong><small>À surveiller</small></p></div>
+            <div><span class="risk-number low">{{ riskResult()?.resume?.faible || 0 }}</span><p><strong>Risque faible</strong><small>Activité stable</small></p></div>
+            <div><span class="risk-number new">{{ riskResult()?.resume?.nouveau || 0 }}</span><p><strong>Nouveaux clients</strong><small>Hors score</small></p></div>
+          </section>
+
+          <section class="risk-list">
+            @for (client of filteredRiskClients(); track client.client) {
+              <article class="risk-row">
+                <div class="client-identity"><span>{{ client.client.slice(-1) }}</span><div><strong>{{ client.client }}</strong><small>Dernier achat il y a {{ client.inactiveDays }} jours</small></div></div>
+                <div class="score-cell"><span>Score</span><strong [class]="riskTone(client.score)">{{ client.score }}</strong><div class="score-track"><span [style.width.%]="client.score" [class]="riskTone(client.score)"></span></div></div>
+                <div class="risk-indicator"><span>Baisse du CA</span><strong>{{ client.revenueDrop }} %</strong></div>
+                <div class="risk-indicator"><span>Baisse commandes</span><strong>{{ client.orderDrop }} %</strong></div>
+                <div class="risk-reason"><span class="tag" [class]="riskTone(client.score)">{{ client.level }}</span><p>{{ client.reason }}</p></div>
+              </article>
+            } @empty {
+              <div class="empty-state"><app-icon name="ShieldCheck" [size]="28" /><strong>Aucun client au-dessus de ce seuil</strong><span>Réduisez le score minimum pour afficher plus de résultats.</span></div>
+            }
+          </section>
+        }
+
+        @case ('alerts') {
+          <section class="section-heading">
+            <div><p class="eyebrow">Surveillance</p><h2>Alertes personnalisées</h2><p>Définissez les seuils à contrôler lors de chaque nouvel import.</p></div>
+          </section>
+
+          <div class="settings-layout">
+            <section class="data-panel rule-form">
+              <div class="panel-heading"><div><h3>Nouvelle règle</h3><p>Choisissez un indicateur et un seuil.</p></div></div>
+              <label><span>Indicateur</span><select [(ngModel)]="alertMetric"><option>Chiffre d’affaires mensuel</option></select></label>
+              <label><span>Seuil de baisse (%)</span><input type="number" min="1" max="100" [(ngModel)]="alertThreshold" /></label>
+              <label><span>Portée</span><select disabled><option>Tous les fichiers importés</option></select></label>
+              <button class="primary-button" type="button" (click)="addAlert()"><app-icon name="Plus" [size]="16" /> Enregistrer la règle</button>
+            </section>
+
+            <section class="rule-list">
+              <div class="panel-heading"><div><h3>Règles actives</h3><p>{{ alertRules().length }} règles configurées</p></div></div>
+              @for (rule of alertRules(); track rule.id) {
+                <article class="rule-row">
+                  <span class="rule-icon"><app-icon name="Bell" [size]="18" /></span>
+                  <div class="rule-copy"><strong>{{ rule.metric }}</strong><p>{{ rule.condition }} · {{ rule.scope }}</p><small>Dernière vérification : {{ rule.lastCheck }}</small></div>
+                  <button
+                    type="button"
+                    class="toggle"
+                    [class.on]="rule.enabled"
+                    [attr.aria-pressed]="rule.enabled"
+                    [attr.aria-label]="rule.enabled ? 'Désactiver la règle' : 'Activer la règle'"
+                    (click)="toggleAlert(rule.id)"
+                  ><span></span></button>
+                  <span></span>
+                </article>
+              } @empty {
+                <div class="empty-state"><app-icon name="BellOff" [size]="26" /><strong>Aucune règle active</strong></div>
+              }
+            </section>
+          </div>
+        }
+
+        @case ('reports') {
+          <section class="section-heading">
+            <div><p class="eyebrow">Diffusion</p><h2>Rapports</h2><p>Créez un instantané en lecture seule ou programmez un envoi récurrent.</p></div>
+            <button class="primary-button" type="button" [disabled]="!selectedFile()" (click)="generateShareLink()"><app-icon name="Share2" [size]="16" /> Partager l’analyse</button>
+          </section>
+
+          @if (shareLink()) {
+            <section class="share-banner">
+              <span class="share-icon"><app-icon name="Link" [size]="19" /></span>
+              <div><strong>Lien en lecture seule prêt</strong><code>{{ shareLink() }}</code></div>
+              <button class="secondary-button" type="button" (click)="copyShareLink()"><app-icon name="Copy" [size]="16" /> Copier</button>
+            </section>
+          }
+
+          <div class="reports-layout">
+            <section class="table-section report-history">
+              <div class="table-toolbar"><div><h3>Rapports partagés</h3><p>Instantanés figés de vos analyses</p></div></div>
+              <div class="table-scroll">
+                <table>
+                  <thead><tr><th>Rapport</th><th>Création</th><th>Expiration</th><th>État</th><th></th></tr></thead>
+                  <tbody>
+                    @for (report of reports(); track report.report_id) {
+                      <tr>
+                        <td><div class="report-name"><app-icon name="FileText" [size]="18" /><strong>{{ report.title }}</strong></div></td>
+                        <td>{{ formatDate(report.created_at) }}</td>
+                        <td>{{ formatDate(report.expires_at) }}</td>
+                        <td><span class="status-label" [class.paused]="!report.active"><span></span>{{ report.active ? 'Actif' : 'Désactivé' }}</span></td>
+                        <td><button type="button" class="icon-button" title="Ouvrir" (click)="openReport(report.report_id)"><app-icon name="ExternalLink" [size]="17" /></button></td>
+                      </tr>
+                    } @empty {
+                      <tr><td colspan="5"><div class="empty-table">Aucun rapport partagé</div></td></tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="data-panel scheduler-panel">
+              <div class="panel-heading"><div><h3>Contenu partagé</h3><p>Instantané complet du fichier actif</p></div><span class="tag low">Lecture seule</span></div>
+              <dl class="schedule-details">
+                <div><dt>Fichier</dt><dd>{{ selectedFile()?.name || 'Aucun' }}</dd></div>
+                <div><dt>Indicateurs</dt><dd>Résumé du fichier</dd></div>
+                <div><dt>Graphiques</dt><dd>Données enregistrées</dd></div>
+                <div><dt>Conversation</dt><dd>{{ currentSessionId() ? 'Incluse' : 'Facultative' }}</dd></div>
+                <div><dt>Validité</dt><dd>30 jours</dd></div>
+              </dl>
+              <button class="secondary-button" type="button" [disabled]="!selectedFile()" (click)="generateShareLink()"><app-icon name="Link" [size]="16" /> Générer le lien</button>
+            </section>
+          </div>
+        }
+      }
+    </main>
+  </div>
+
+  @if (toast()) {
+    <div class="toast" role="status"><app-icon name="CircleCheck" [size]="17" /> {{ toast() }}</div>
+  }
+</div>
+}

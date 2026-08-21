@@ -1,0 +1,83 @@
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class ApiModel(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+
+class FileInfo(ApiModel):
+    name: str
+    size: int
+    modified_at: str
+
+
+class UploadResult(ApiModel):
+    status: Literal["saved", "duplicate", "error"]
+    original_name: str
+    file: FileInfo | None = None
+    error: str | None = None
+    alert_evaluation: dict[str, Any] | None = None
+
+
+class QuestionRequest(ApiModel):
+    file_name: str = Field(min_length=1, max_length=512)
+    question: str = Field(min_length=1, max_length=4000)
+    session_id: str | None = Field(default=None, max_length=64)
+    risk_file_names: list[str] = Field(default_factory=list, max_length=20)
+
+
+class QuestionResponse(ApiModel):
+    session_id: str
+    file_name: str
+    exchange: dict[str, Any]
+
+
+class ComparisonRequest(ApiModel):
+    first_file_name: str = Field(min_length=1, max_length=512)
+    second_file_name: str = Field(min_length=1, max_length=512)
+
+
+class SimulationRequest(ApiModel):
+    file_name: str = Field(min_length=1, max_length=512)
+    price_change: float = Field(default=0, ge=-100, le=10000)
+    quantity_change: float = Field(default=0, ge=-100, le=10000)
+
+
+class RiskAnalysisRequest(ApiModel):
+    file_names: list[str] = Field(min_length=1, max_length=20)
+    minimum_score: int = Field(default=30, ge=0, le=100)
+    limit: int = Field(default=10, ge=1, le=100)
+
+
+class AlertRuleCreate(ApiModel):
+    type: Literal["baisse_ca_mensuel"] = "baisse_ca_mensuel"
+    threshold: float = Field(ge=0, le=100)
+
+
+class AlertEvaluationRequest(ApiModel):
+    file_name: str = Field(min_length=1, max_length=512)
+
+
+class AnnotationCreate(ApiModel):
+    file_name: str = Field(min_length=1, max_length=512)
+    target_type: Literal["response", "data_point", "chart"]
+    target: dict[str, Any] = Field(default_factory=dict)
+    comment: str = Field(min_length=1, max_length=2000)
+
+
+class SharedReportCreate(ApiModel):
+    session_id: str | None = Field(default=None, min_length=1, max_length=64)
+    file_name: str | None = Field(default=None, min_length=1, max_length=512)
+    title: str | None = Field(default=None, max_length=300)
+    validity_days: int = Field(default=30, ge=1, le=365)
+    comparison: Any | None = None
+    simulation: Any | None = None
+    alerts: Any | None = None
+    risk_analysis: Any | None = None
+    displayed_chart: Any | None = None
+
+
+class ApiMessage(ApiModel):
+    message: str

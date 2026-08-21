@@ -1,0 +1,107 @@
+:root {
+  color-scheme: light;
+  --bg: #f4f6f5;
+  --surface: #ffffff;
+  --surface-subtle: #f8faf9;
+  --surface-strong: #eef2f0;
+  --border: #d9dfdc;
+  --border-strong: #c5ceca;
+  --text: #17201c;
+  --text-secondary: #56625c;
+  --text-muted: #7b8680;
+  --brand: #15704b;
+  --brand-strong: #0e5c3d;
+  --brand-soft: #e4f2eb;
+  --blue: #2563a8;
+  --blue-soft: #e8f0fa;
+  --amber: #a35d08;
+  --amber-soft: #fff2dc;
+  --red: #b13a42;
+  --red-soft: #fbeaec;
+  --shadow: 0 8px 24px rgba(25, 40, 33, 0.07);
+  --sidebar: #17211d;
+  --sidebar-muted: #93a29b;
+  --sidebar-hover: #22312a;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #101512;
+  --surface: #171d1a;
+  --surface-subtle: #1c2420;
+  --surface-strong: #232c27;
+  --border: #303a35;
+  --border-strong: #414d47;
+  --text: #edf2ef;
+  --text-secondary: #b4beb9;
+  --text-muted: #87928c;
+  --brand: #5ec395;
+  --brand-strong: #77d3a8;
+  --brand-soft: #1c392c;
+  --blue: #72a8df;
+  --blue-soft: #1d3042;
+  --amber: #e5a44d;
+  --amber-soft: #3d2c18;
+  --red: #e3787d;
+  --red-soft: #3e2225;
+  --shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
+  --sidebar: #0b100d;
+  --sidebar-muted: #8c9a93;
+  --sidebar-hover: #17221c;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  color: inherit;
+  font: inherit;
+  letter-spacing: 0;
+}
+
+button,
+select,
+label[for],
+input[type='range'] {
+  cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+app-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+}
+
+app-icon svg {
+  display: block;
+}
+
+::selection {
+  background: var(--brand-soft);
+}

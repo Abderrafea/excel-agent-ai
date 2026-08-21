@@ -1,0 +1,12 @@
+.git
+.env
+.pytest_cache
+.test_tmp
+__pycache__
+*.pyc
+venv
+frontend-angular
+memory
+imports
+reports
+tests
