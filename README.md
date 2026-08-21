@@ -1,4 +1,4 @@
-# Agent IA pour Excel
+# Agent Excel
 
 Application d'analyse commerciale composee de deux projets independants :
 
@@ -129,11 +129,15 @@ POST   /api/v1/analysis/simulation
 POST   /api/v1/analysis/risks
 GET    /api/v1/alerts
 POST   /api/v1/alerts
+DELETE /api/v1/alerts/{alert_id}
 POST   /api/v1/alerts/evaluate
 GET    /api/v1/annotations
 POST   /api/v1/annotations
+DELETE /api/v1/annotations/{annotation_id}
 GET    /api/v1/reports
 POST   /api/v1/reports
+GET    /api/v1/reports/{report_id}
+DELETE /api/v1/reports/{report_id}
 ```
 
 ## Tests
@@ -163,8 +167,24 @@ REPORT_EXCEL_FILE=imports/ventes.xlsx
 Executer une generation sans email :
 
 ```powershell
-cd backend
-..\venv\Scripts\python.exe src\report_scheduler.py --once --no-email
+.\venv\Scripts\python.exe backend\src\report_scheduler.py --once --no-email
 ```
+
+Executer immediatement une generation avec envoi par email :
+
+```powershell
+.\venv\Scripts\python.exe backend\src\report_scheduler.py --once
+```
+
+Demarrer le planificateur hebdomadaire ou mensuel :
+
+```powershell
+.\venv\Scripts\python.exe backend\src\report_scheduler.py
+```
+
+Le planificateur est un processus independant de FastAPI et n'est pas lance par
+`docker compose up`. Son terminal doit rester ouvert, ou il faut le configurer
+comme service/tache planifiee. Plusieurs destinataires peuvent etre indiques
+dans `EMAIL_TO`, separes par des virgules.
 
 Les rapports generes sont places dans `backend/reports/`.

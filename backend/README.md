@@ -27,3 +27,19 @@ Documentation : `http://localhost:8000/docs`.
 
 Les fichiers Excel sont conserves dans `backend/imports/` et les rapports
 programmes dans `backend/reports/`.
+
+## Rapports programmes
+
+Le planificateur est independant du serveur FastAPI. Apres configuration des
+variables `REPORT_*`, `SMTP_*` et `EMAIL_*` dans le fichier `.env`, le demarrer
+depuis la racine avec :
+
+```powershell
+.\venv\Scripts\python.exe backend\src\report_scheduler.py
+```
+
+Pour effectuer un seul envoi immediat :
+
+```powershell
+.\venv\Scripts\python.exe backend\src\report_scheduler.py --once
+```
