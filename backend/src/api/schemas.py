@@ -77,7 +77,3 @@ class SharedReportCreate(ApiModel):
     alerts: Any | None = None
     risk_analysis: Any | None = None
     displayed_chart: Any | None = None
-
-
-class ApiMessage(ApiModel):
-    message: str

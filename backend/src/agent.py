@@ -450,14 +450,6 @@ class ExcelAgent:
 
         return "\n".join(lines)
 
-    def ask(self, question):
-        details = self.ask_with_details(question)
-
-        if details["outil"]:
-            print(f"\n[Outil utilise] -> {details['outil']}")
-
-        return details["reponse"]
-
     def build_context(self, history):
         """
         Construit un contexte court a partir des derniers echanges.

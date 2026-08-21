@@ -64,14 +64,6 @@ def unique_destination(file_name, content, storage_dir=IMPORT_DIR):
     return directory / f"{destination.stem}_{file_hash(content)[:8]}{suffix}"
 
 
-def save_uploaded_file(uploaded_file, storage_dir=IMPORT_DIR):
-    return save_excel_content(
-        uploaded_file.name,
-        uploaded_file.getvalue(),
-        storage_dir,
-    )
-
-
 def save_excel_content(file_name, content, storage_dir=IMPORT_DIR):
     extension = Path(file_name).suffix.lower()
     if extension not in ALLOWED_EXTENSIONS:
@@ -96,17 +88,3 @@ def save_excel_content(file_name, content, storage_dir=IMPORT_DIR):
         "path": destination,
         "original_name": file_name,
     }
-
-
-def save_uploaded_files(uploaded_files, storage_dir=IMPORT_DIR):
-    results = []
-    for uploaded_file in uploaded_files or []:
-        try:
-            results.append(save_uploaded_file(uploaded_file, storage_dir))
-        except Exception as error:
-            results.append({
-                "status": "error",
-                "original_name": uploaded_file.name,
-                "error": str(error),
-            })
-    return results

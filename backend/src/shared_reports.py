@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 from uuid import uuid4
 
-from sqlalchemy import delete, select
+from sqlalchemy import select
 
 from database import (
     SharedReportRecord,
@@ -43,23 +43,6 @@ def _add_report(database, report):
             payload=report,
         )
     )
-
-
-def load_shared_reports():
-    with database_session() as database:
-        records = database.scalars(
-            select(SharedReportRecord).order_by(
-                SharedReportRecord.created_at.desc()
-            )
-        ).all()
-        return [_record_to_report(record) for record in records]
-
-
-def save_shared_reports(reports):
-    with database_session() as database:
-        database.execute(delete(SharedReportRecord))
-        for report in reports:
-            _add_report(database, report)
 
 
 def create_shared_report(
