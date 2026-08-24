@@ -3,10 +3,13 @@ import os
 from fastapi import APIRouter, File, HTTPException, Response, UploadFile, status
 
 from alerts import evaluate_alerts
-from api.schemas import FileInfo, UploadResult
+from api.schemas import FileInfo, UploadResult, WorkbookMapping
 from api.services import excel_file_info, import_directory, resolve_excel_file
 from file_store import list_excel_files, save_excel_content
 from memory import get_alerts
+from groq import APIError
+from pydantic import ValidationError
+from workbook_reader import read_structure, suggest_mapping, suggest_mapping_with_ai, validate_mapping
 
 
 router = APIRouter(prefix="/files", tags=["Fichiers Excel"])
@@ -67,6 +70,33 @@ async def upload_files(files: list[UploadFile] = File(...)):
             await uploaded_file.close()
 
     return results
+
+
+def resolve_workbook(name):
+    try:
+        return resolve_excel_file(name)
+    except FileNotFoundError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@router.get("/{name}/structure")
+def workbook_structure(name: str):
+    sheets = read_structure(resolve_workbook(name))
+    return {"sheets": sheets, "mapping": suggest_mapping(sheets)}
+
+
+@router.post("/{name}/suggest-mapping")
+def ai_mapping(name: str):
+    sheets = read_structure(resolve_workbook(name))
+    try:
+        candidate = WorkbookMapping.model_validate(suggest_mapping_with_ai(sheets))
+        return {"mapping": validate_mapping(sheets, candidate.model_dump())}
+    except (ValueError, ValidationError, APIError) as error:
+        raise HTTPException(
+            status_code=422, detail="Suggestions IA indisponibles. Vérifiez la configuration Groq ou choisissez les colonnes manuellement."
+        ) from error
 
 
 @router.delete("/{file_name}", status_code=status.HTTP_204_NO_CONTENT)

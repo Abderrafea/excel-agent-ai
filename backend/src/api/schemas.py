@@ -21,6 +21,19 @@ class UploadResult(ApiModel):
     alert_evaluation: dict[str, Any] | None = None
 
 
+class MappingJoin(ApiModel):
+    sheet: str
+    sales_key: str
+    lookup_key: str
+    label: str
+
+
+class WorkbookMapping(ApiModel):
+    sheet: str
+    columns: dict[str, str]
+    joins: dict[str, MappingJoin] = Field(default_factory=dict)
+
+
 class QuestionRequest(ApiModel):
     file_name: str = Field(min_length=1, max_length=512)
     question: str = Field(min_length=1, max_length=4000)
