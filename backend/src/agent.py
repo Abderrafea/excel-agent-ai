@@ -16,6 +16,14 @@ TOOL_DEFINITIONS = [
     {
         "type": "function",
         "function": {
+            "name": "analyser_qualite_donnees",
+            "description": "Vérifie la qualité du fichier Excel et explique les anomalies.",
+            "parameters": {"type": "object", "properties": {}},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "informations_generales",
             "description": "Retourne le nombre de lignes, le nombre de colonnes, les noms des colonnes et les types de donnees du fichier Excel.",
             "parameters": {"type": "object", "properties": {}, "required": []}

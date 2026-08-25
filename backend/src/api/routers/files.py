@@ -1,12 +1,13 @@
 import os
 
-from fastapi import APIRouter, File, HTTPException, Response, UploadFile, status
+from fastapi import APIRouter, File, HTTPException, Query, Response, UploadFile, status
 
 from alerts import evaluate_alerts
 from api.schemas import FileInfo, UploadResult, WorkbookMapping
 from api.services import excel_file_info, import_directory, resolve_excel_file
 from file_store import list_excel_files, save_excel_content
 from memory import get_alerts
+from tools import ExcelTools
 from groq import APIError
 from pydantic import ValidationError
 from workbook_reader import (
@@ -112,6 +113,11 @@ def configure_workbook(name: str, request: WorkbookMapping):
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     return {"mapping": request}
+
+
+@router.get("/{name}/quality")
+def workbook_quality(name: str, offset: int = Query(0, ge=0)):
+    return ExcelTools(resolve_workbook(name)).analyser_qualite_donnees(offset=offset)
 
 
 @router.delete("/{file_name}", status_code=status.HTTP_204_NO_CONTENT)

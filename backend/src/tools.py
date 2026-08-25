@@ -12,6 +12,7 @@ from memory import (
     save_alert,
     save_annotation,
 )
+from data_quality import clean_sales, report_quality
 from workbook_reader import read_sales
 from risk_analysis import analyze_client_risk, filter_risk_result
 
@@ -52,7 +53,11 @@ class ExcelTools:
             if not path.exists():
                 raise FileNotFoundError(f"Fichier '{path}' introuvable.")
 
-        self.df = read_sales(file_path)
+        self.raw_sales = read_sales(file_path)
+        self.df = clean_sales(self.raw_sales)
+
+    def analyser_qualite_donnees(self, offset=0, limit=100):
+        return report_quality(self.raw_sales, self.df, offset, limit)
 
     def check_columns(self, columns):
         for column in columns:
@@ -190,7 +195,7 @@ class ExcelTools:
         if error:
             return error
 
-        df = self.df.copy().sort_values("Chiffre_Affaires", ascending=False)
+        df = self.df.dropna(subset=["Date", "Client", "Produit", "Chiffre_Affaires"]).sort_values("Chiffre_Affaires", ascending=False)
 
         return [
             {
@@ -214,7 +219,7 @@ class ExcelTools:
         df["Date"] = pd.to_datetime(df["Date"])
         start = pd.to_datetime(date_debut)
         end = pd.to_datetime(date_fin)
-        periode = df[(df["Date"] >= start) & (df["Date"] <= end)]
+        periode = df.loc[(df["Date"] >= start) & (df["Date"] < end.normalize() + pd.Timedelta(days=1))].dropna(subset=["Chiffre_Affaires"])
 
         return {
             "date_debut": start.strftime("%Y-%m-%d"),
@@ -556,6 +561,7 @@ class ExcelTools:
         outils = {
             "informations_generales": self.informations_generales,
             "statistiques": self.statistiques,
+            "analyser_qualite_donnees": lambda: self.analyser_qualite_donnees(limit=0),
             "chiffre_affaires_total": self.chiffre_affaires_total,
             "meilleurs_clients": self.meilleurs_clients,
             "evolution_mensuelle": self.evolution_mensuelle,
