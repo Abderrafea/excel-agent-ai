@@ -4,6 +4,10 @@ import { Observable } from 'rxjs';
 
 export type ChartType = 'barres' | 'ligne' | 'camembert' | 'histogramme';
 
+export interface WorkbookJoin { sheet: string; sales_key: string; lookup_key: string; label: string }
+export interface WorkbookMapping { sheet: string; columns: Record<string, string>; joins: Record<string, WorkbookJoin> }
+export interface WorkbookStructure { sheets: { name: string; columns: string[] }[]; mapping: WorkbookMapping; confirmed: boolean }
+
 export interface ApiHealth {
   status: string;
   database: string;
@@ -170,6 +174,18 @@ export interface SharedReport {
 export class AgentApiService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = '/api/v1';
+
+  workbookStructure(file: string): Observable<WorkbookStructure> {
+    return this.http.get<WorkbookStructure>(`${this.baseUrl}/files/${encodeURIComponent(file)}/structure`);
+  }
+
+  suggestWorkbookMapping(file: string): Observable<{ mapping: WorkbookMapping }> {
+    return this.http.post<{ mapping: WorkbookMapping }>(`${this.baseUrl}/files/${encodeURIComponent(file)}/suggest-mapping`, {});
+  }
+
+  saveWorkbookMapping(file: string, mapping: WorkbookMapping): Observable<unknown> {
+    return this.http.put(`${this.baseUrl}/files/${encodeURIComponent(file)}/mapping`, mapping);
+  }
 
   health(): Observable<ApiHealth> {
     return this.http.get<ApiHealth>(`${this.baseUrl}/health`);

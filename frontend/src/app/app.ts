@@ -4,6 +4,7 @@ import localeFr from '@angular/common/locales/fr';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
+import { WorkbookMappingComponent } from './workbook/workbook-mapping';
 import { AppIcon } from './shared/app-icon';
 import {
   AgentApiService,
@@ -107,7 +108,7 @@ interface ComparisonMonthRow {
 
 @Component({
   selector: 'app-root',
-  imports: [CommonModule, FormsModule, AppIcon],
+  imports: [CommonModule, FormsModule, AppIcon, WorkbookMappingComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

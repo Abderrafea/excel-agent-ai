@@ -9,7 +9,10 @@ from file_store import list_excel_files, save_excel_content
 from memory import get_alerts
 from groq import APIError
 from pydantic import ValidationError
-from workbook_reader import read_structure, suggest_mapping, suggest_mapping_with_ai, validate_mapping
+from workbook_reader import (
+    read_structure, save_mapping, saved_mapping, suggest_mapping,
+    suggest_mapping_with_ai, validate_mapping, workbook_fingerprint,
+)
 
 
 router = APIRouter(prefix="/files", tags=["Fichiers Excel"])
@@ -83,8 +86,10 @@ def resolve_workbook(name):
 
 @router.get("/{name}/structure")
 def workbook_structure(name: str):
-    sheets = read_structure(resolve_workbook(name))
-    return {"sheets": sheets, "mapping": suggest_mapping(sheets)}
+    path = resolve_workbook(name)
+    sheets = read_structure(path)
+    existing = saved_mapping(workbook_fingerprint(path))
+    return {"sheets": sheets, "mapping": existing or suggest_mapping(sheets), "confirmed": existing is not None}
 
 
 @router.post("/{name}/suggest-mapping")
@@ -97,6 +102,16 @@ def ai_mapping(name: str):
         raise HTTPException(
             status_code=422, detail="Suggestions IA indisponibles. Vérifiez la configuration Groq ou choisissez les colonnes manuellement."
         ) from error
+
+
+@router.put("/{name}/mapping")
+def configure_workbook(name: str, request: WorkbookMapping):
+    path = resolve_workbook(name)
+    try:
+        save_mapping(path, request.model_dump())
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    return {"mapping": request}
 
 
 @router.delete("/{file_name}", status_code=status.HTTP_204_NO_CONTENT)

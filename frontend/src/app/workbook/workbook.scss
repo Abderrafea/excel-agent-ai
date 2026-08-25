@@ -1,0 +1,11 @@
+.workbook-panel { padding: 1.25rem; border: 1px solid var(--border); border-radius: 12px; color: var(--text); }
+.workbook-grid, .workbook-actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; }
+label { display: grid; gap: .35rem; margin-block: .45rem; }
+select, input, button { font: inherit; }
+select, input { padding: .5rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: inherit; max-width: 100%; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .6; }
+.workbook-actions { margin-top: .75rem; }
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: .45rem; text-align: left; border-bottom: 1px solid var(--border); }

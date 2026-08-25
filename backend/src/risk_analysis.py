@@ -3,6 +3,8 @@ import re
 
 import pandas as pd
 
+from workbook_reader import read_sales
+
 
 REQUIRED_COLUMNS = ["Client", "Date", "Chiffre_Affaires"]
 
@@ -27,10 +29,12 @@ def canonical_columns(dataframe):
         "quantity": "Quantite",
     }
     renamed = {}
+    available = set(dataframe.columns)
     for column in dataframe.columns:
         normalized = normalize_column_name(column)
-        if normalized in aliases:
+        if normalized in aliases and aliases[normalized] not in available:
             renamed[column] = aliases[normalized]
+            available.add(aliases[normalized])
 
     return dataframe.rename(columns=renamed)
 
@@ -41,7 +45,7 @@ def read_risk_source(source):
     else:
         if hasattr(source, "seek"):
             source.seek(0)
-        dataframe = pd.read_excel(source)
+        dataframe = read_sales(source)
 
     dataframe = canonical_columns(dataframe)
     missing_columns = [

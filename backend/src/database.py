@@ -37,6 +37,13 @@ class Base(DeclarativeBase):
     pass
 
 
+class WorkbookConfiguration(Base):
+    __tablename__ = "workbook_configurations"
+
+    fingerprint: Mapped[str] = mapped_column(String(64), primary_key=True)
+    payload: Mapped[dict] = mapped_column(JSON_DATA, nullable=False)
+
+
 class ConversationSessionRecord(Base):
     __tablename__ = "conversation_sessions"
 

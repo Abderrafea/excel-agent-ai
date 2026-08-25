@@ -12,6 +12,7 @@ from memory import (
     save_alert,
     save_annotation,
 )
+from workbook_reader import read_sales
 from risk_analysis import analyze_client_risk, filter_risk_result
 
 
@@ -51,7 +52,7 @@ class ExcelTools:
             if not path.exists():
                 raise FileNotFoundError(f"Fichier '{path}' introuvable.")
 
-        self.df = pd.read_excel(file_path)
+        self.df = read_sales(file_path)
 
     def check_columns(self, columns):
         for column in columns:

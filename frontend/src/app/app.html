@@ -709,6 +709,9 @@
         }
 
         @case ('files') {
+          @if (selectedFile(); as activeFile) {
+            <app-workbook-mapping [file]="activeFile.name" (saved)="refreshActiveFile()" />
+          }
           <section class="section-heading">
             <div>
               <p class="eyebrow">Bibliothèque</p>

@@ -1,3 +1,6 @@
+from hashlib import file_digest
+import os
+from pathlib import Path
 import re
 import unicodedata
 
@@ -149,6 +152,47 @@ def load_sales(source, mapping=None, *, use_suggested_joins=True):
         }
         sales.attrs["duplicate_rows"] = original.index[original.duplicated(keep=False)].tolist()
         return sales
+
+
+def workbook_fingerprint(path):
+    with open(path, "rb") as stream:
+        return file_digest(stream, "sha256").hexdigest()
+
+
+def saved_mapping(fingerprint):
+    from database import WorkbookConfiguration, database_session
+
+    with database_session() as database:
+        record = database.get(WorkbookConfiguration, fingerprint)
+        return record.payload if record else None
+
+
+def save_mapping(path, mapping):
+    from database import WorkbookConfiguration, database_session
+    from sqlalchemy.dialects.postgresql import insert as postgresql_insert
+    from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+
+    fingerprint = workbook_fingerprint(path)
+    validate_mapping(read_structure(path), mapping)
+    load_sales(path, mapping)
+    with database_session() as database:
+        insert = sqlite_insert if database.bind.dialect.name == "sqlite" else postgresql_insert
+        statement = insert(WorkbookConfiguration).values(fingerprint=fingerprint, payload=mapping)
+        database.execute(statement.on_conflict_do_update(
+            index_elements=["fingerprint"], set_={"payload": statement.excluded.payload}
+        ))
+
+
+def read_sales(source):
+    mapping = fingerprint = None
+    if isinstance(source, (str, Path)):
+        imports = Path(os.getenv("EXCEL_IMPORT_DIR", Path(__file__).resolve().parents[1] / "imports"))
+        if Path(source).resolve().parent == imports.resolve():
+            fingerprint = workbook_fingerprint(source)
+            mapping = saved_mapping(fingerprint)
+    sales = load_sales(source, mapping, use_suggested_joins=False)
+    sales.attrs["fingerprint"] = fingerprint
+    return sales
 
 
 def normalize_keys(values):
