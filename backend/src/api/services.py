@@ -3,6 +3,7 @@ from datetime import datetime
 from pathlib import Path
 
 from agent import ExcelAgent
+from data_quality import sales_warnings
 from file_store import IMPORT_DIR
 from memory import create_session, get_session, save_session
 from tools import ExcelTools
@@ -56,6 +57,10 @@ def build_file_overview(excel_path):
         "active_clients": len(clients),
         "monthly_revenue": monthly,
         "top_clients": clients,
+        "sources": (tools.sources_for("chiffre_affaires_total", revenue)
+                    + tools.sources_for("evolution_mensuelle", monthly)
+                    + tools.sources_for("meilleurs_clients", clients)),
+        "warnings": sales_warnings(tools.df, ["Date", "Client", "Chiffre_Affaires"]),
     }
 
 

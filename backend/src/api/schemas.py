@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -45,6 +46,24 @@ class QuestionResponse(ApiModel):
     session_id: str
     file_name: str
     exchange: dict[str, Any]
+
+
+class SourceFilters(ApiModel):
+    month: str | None = Field(default=None, pattern=r"^\d{4}-(0[1-9]|1[0-2])$")
+    start: date | None = None
+    end: date | None = None
+    Client: str | None = None
+    Produit: str | None = None
+    known_client: bool | None = None
+
+
+class SourceRequest(ApiModel):
+    file_name: str
+    revision: str = Field(pattern=r"^[a-f0-9]{64}$")
+    title: str = ""
+    filters: SourceFilters
+    offset: int = Field(default=0, ge=0)
+    limit: int = Field(default=30, ge=1, le=100)
 
 
 class ComparisonRequest(ApiModel):

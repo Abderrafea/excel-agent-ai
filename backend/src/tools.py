@@ -12,6 +12,7 @@ from memory import (
     save_alert,
     save_annotation,
 )
+from data_lineage import analysis_references
 from data_quality import clean_sales, report_quality
 from workbook_reader import read_sales
 from risk_analysis import analyze_client_risk, filter_risk_result
@@ -59,6 +60,9 @@ class ExcelTools:
     def analyser_qualite_donnees(self, offset=0, limit=100):
         return report_quality(self.raw_sales, self.df, offset, limit)
 
+    def sources_for(self, tool, result):
+        return analysis_references(self.df, self.file_path, tool, result)
+
     def check_columns(self, columns):
         for column in columns:
             if column not in self.df.columns:
@@ -92,7 +96,7 @@ class ExcelTools:
 
         total = self.df["Chiffre_Affaires"].sum()
 
-        return int(total)
+        return round(float(total), 2)
 
     def meilleurs_clients(self):
         """
@@ -103,7 +107,7 @@ class ExcelTools:
             return error
 
         resultat = (
-            self.df.groupby("Client")["Chiffre_Affaires"]
+            self.df.dropna(subset=["Chiffre_Affaires"]).groupby("Client")["Chiffre_Affaires"]
             .sum()
             .sort_values(ascending=False)
         )
@@ -111,7 +115,7 @@ class ExcelTools:
         return [
             {
                 "client": client,
-                "chiffre_affaires": int(chiffre_affaires)
+                "chiffre_affaires": round(float(chiffre_affaires), 2)
             }
             for client, chiffre_affaires in resultat.items()
         ]
@@ -128,12 +132,12 @@ class ExcelTools:
         df["Date"] = pd.to_datetime(df["Date"])
         df["Mois"] = df["Date"].dt.to_period("M")
 
-        resultat = df.groupby("Mois")["Chiffre_Affaires"].sum()
+        resultat = df.dropna(subset=["Chiffre_Affaires"]).groupby("Mois")["Chiffre_Affaires"].sum()
 
         return [
             {
                 "mois": str(mois),
-                "chiffre_affaires": int(chiffre_affaires)
+                "chiffre_affaires": round(float(chiffre_affaires), 2)
             }
             for mois, chiffre_affaires in resultat.items()
         ]
@@ -225,7 +229,7 @@ class ExcelTools:
             "date_debut": start.strftime("%Y-%m-%d"),
             "date_fin": end.strftime("%Y-%m-%d"),
             "nombre_ventes": int(len(periode)),
-            "chiffre_affaires_total": int(periode["Chiffre_Affaires"].sum())
+            "chiffre_affaires_total": round(float(periode["Chiffre_Affaires"].sum()), 2)
         }
 
     def comparaison_mois(self, mois_1, mois_2):
@@ -240,15 +244,15 @@ class ExcelTools:
         df["Date"] = pd.to_datetime(df["Date"])
         df["Mois"] = df["Date"].dt.to_period("M").astype(str)
 
-        ca_1 = int(df.loc[df["Mois"] == mois_1, "Chiffre_Affaires"].sum())
-        ca_2 = int(df.loc[df["Mois"] == mois_2, "Chiffre_Affaires"].sum())
+        ca_1 = round(float(df.loc[df["Mois"] == mois_1, "Chiffre_Affaires"].sum()), 2)
+        ca_2 = round(float(df.loc[df["Mois"] == mois_2, "Chiffre_Affaires"].sum()), 2)
 
         return {
             "mois_1": mois_1,
             "chiffre_affaires_mois_1": ca_1,
             "mois_2": mois_2,
             "chiffre_affaires_mois_2": ca_2,
-            "difference": ca_2 - ca_1
+            "difference": round(ca_2 - ca_1, 2)
         }
 
     def comparer_fichiers(self, autre_fichier):
@@ -260,9 +264,9 @@ class ExcelTools:
             return "La colonne Chiffre_Affaires est necessaire dans les deux fichiers."
         variation = 0 if total_1 == 0 else ((total_2 - total_1) / total_1) * 100
         return {
-            "chiffre_affaires_fichier_1": int(total_1),
-            "chiffre_affaires_fichier_2": int(total_2),
-            "difference": int(total_2 - total_1),
+            "chiffre_affaires_fichier_1": total_1,
+            "chiffre_affaires_fichier_2": total_2,
+            "difference": round(total_2 - total_1, 2),
             "variation_pourcentage": round(variation, 2),
             "evolution_fichier_1": self.evolution_mensuelle(),
             "evolution_fichier_2": autre.evolution_mensuelle()

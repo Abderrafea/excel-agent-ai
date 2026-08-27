@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException, Query
 
-from api.schemas import ComparisonRequest, RiskAnalysisRequest, SimulationRequest
+from api.schemas import ComparisonRequest, RiskAnalysisRequest, SimulationRequest, SourceRequest
+from data_lineage import preview, revision
 from api.services import build_file_overview, resolve_excel_file
 from tools import ExcelTools
 
@@ -27,6 +28,20 @@ def file_overview(file_name: str = Query(min_length=1, max_length=512)):
         return {"result": build_file_overview(excel_path)}
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@router.post("/sources")
+def read_analysis_sources(request: SourceRequest):
+    try:
+        path = resolve_excel_file(request.file_name)
+        data = ExcelTools(path).df
+        if revision(data, path) != request.revision:
+            raise HTTPException(status_code=409, detail="Le classeur ou sa configuration a changé. Relancez l’analyse.")
+        return preview(data, request.filters.model_dump(exclude_unset=True), request.offset, request.limit)
+    except FileNotFoundError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except (ValueError, KeyError) as error:
+        raise HTTPException(status_code=422, detail="Filtres ou colonnes sources invalides.") from error
 
 
 @router.post("/comparison")

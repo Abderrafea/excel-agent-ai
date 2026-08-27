@@ -5,6 +5,7 @@ import httpx
 from groq import APIStatusError, Groq
 from dotenv import load_dotenv
 
+from data_quality import sales_warnings
 from chart_data import find_latest_chartable_exchange
 from tools import ExcelTools
 
@@ -597,6 +598,7 @@ class ExcelAgent:
             })
 
             used_tools = []
+            sources = []
             raw_results = {}
             analysis_results = {}
             chart_type = None
@@ -642,6 +644,8 @@ class ExcelAgent:
                 else:
                     result = self.tools.get_tool(tool_name, arguments)
                     analysis_results[tool_name] = result
+                    if hasattr(self.tools, 'sources_for'):
+                        sources.extend(self.tools.sources_for(tool_name, result))
 
                 used_tools.append(tool_name)
                 raw_results[tool_name] = result
@@ -716,6 +720,8 @@ class ExcelAgent:
                 "donnees_brutes": data_output,
                 "reponse": response,
                 "questions_suggerees": suggestions,
+                "sources": sources,
+                "warnings": sales_warnings(getattr(self.tools, 'df', {}), ["Date", "Client", "Chiffre_Affaires"]) if sources else [],
                 "graphique": chart_type
             }
 

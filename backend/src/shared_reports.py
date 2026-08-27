@@ -3,6 +3,8 @@ from uuid import uuid4
 
 from sqlalchemy import select
 
+from data_lineage import prune_public_data
+
 from database import (
     SharedReportRecord,
     database_session,
@@ -17,7 +19,7 @@ def current_datetime():
 
 
 def _record_to_report(record):
-    report = json_safe(record.payload)
+    report = prune_public_data(json_safe(record.payload))
     report["active"] = record.active
     return report
 
@@ -85,7 +87,7 @@ def create_shared_report(
         "risk_analysis": risk_analysis,
         "displayed_chart": displayed_chart,
     }
-    report = json_safe(report)
+    report = prune_public_data(json_safe(report))
 
     with database_session() as database:
         _add_report(database, report)
