@@ -708,9 +708,15 @@
           }
         }
 
+        @case ('quality') {
+          @if (selectedFile(); as activeFile) {
+            <app-workbook-quality [file]="activeFile.name" />
+          } @else { <p>Importez un fichier Excel pour vérifier sa qualité.</p> }
+        }
         @case ('files') {
           @if (selectedFile(); as activeFile) {
             <app-workbook-mapping [file]="activeFile.name" (saved)="refreshActiveFile()" />
+            <button type="button" class="secondary-button" (click)="setSection('quality')">Vérifier la qualité</button>
           }
           <section class="section-heading">
             <div>

@@ -8,6 +8,14 @@ export interface WorkbookJoin { sheet: string; sales_key: string; lookup_key: st
 export interface WorkbookMapping { sheet: string; columns: Record<string, string>; joins: Record<string, WorkbookJoin> }
 export interface WorkbookStructure { sheets: { name: string; columns: string[] }[]; mapping: WorkbookMapping; confirmed: boolean }
 
+export interface QualityIssue {
+  code: string; field: string | null; column: string | null; count: number;
+  rows: number[]; severity: string; impact: string;
+}
+export interface WorkbookQuality {
+  sheet: string; row_count: number; issues: QualityIssue[]; missing_columns: string[]; offset: number; limit: number;
+}
+
 export interface ApiHealth {
   status: string;
   database: string;
@@ -185,6 +193,10 @@ export class AgentApiService {
 
   saveWorkbookMapping(file: string, mapping: WorkbookMapping): Observable<unknown> {
     return this.http.put(`${this.baseUrl}/files/${encodeURIComponent(file)}/mapping`, mapping);
+  }
+
+  workbookQuality(file: string, offset: number): Observable<WorkbookQuality> {
+    return this.http.get<WorkbookQuality>(`${this.baseUrl}/files/${encodeURIComponent(file)}/quality`, { params: { offset } });
   }
 
   health(): Observable<ApiHealth> {
