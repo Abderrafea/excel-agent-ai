@@ -52,8 +52,17 @@ export interface AlertEvaluation {
   error: string | null;
 }
 
+export interface SalesSource { file_name: string; revision: string; title: string; filters: Record<string, string | boolean | null> }
+export interface SalesSourcePage {
+  sheet: string; columns: Record<string, string>; filters: SalesSource['filters']; formula: string;
+  total: number; count: number; offset: number; limit: number;
+  rows: { row: number; amount: number; date: string | null; client: string | null; product: string | null }[];
+}
+
 export interface AgentExchange {
   question: string;
+  sources?: SalesSource[];
+  warnings?: string[];
   outil?: string | string[] | null;
   donnees_brutes?: unknown;
   reponse: string;
@@ -94,6 +103,8 @@ export interface ClientRevenue {
 }
 
 export interface FileOverview {
+  sources?: SalesSource[];
+  warnings?: string[];
   total_revenue: number;
   row_count: number;
   active_clients: number;
@@ -197,6 +208,10 @@ export class AgentApiService {
 
   workbookQuality(file: string, offset: number): Observable<WorkbookQuality> {
     return this.http.get<WorkbookQuality>(`${this.baseUrl}/files/${encodeURIComponent(file)}/quality`, { params: { offset } });
+  }
+
+  salesSource(source: SalesSource, offset: number): Observable<SalesSourcePage> {
+    return this.http.post<SalesSourcePage>(`${this.baseUrl}/analysis/sources`, { ...source, offset });
   }
 
   health(): Observable<ApiHealth> {

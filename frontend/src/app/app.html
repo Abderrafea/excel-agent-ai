@@ -362,6 +362,10 @@
                       </div>
                       <p>{{ message.content }}</p>
 
+                      @for (warning of message.warnings || []; track warning) { <p role="status">{{ warning }}</p> }
+                      @for (source of message.sources || []; track $index) {
+                        <button class="secondary-button" type="button" (click)="activeSource.set(source)">Sources · {{ source.title }}</button>
+                      }
                       @if (message.role === 'assistant' && message.chartType && message.chartData?.length) {
                         <section class="inline-chart" [attr.aria-label]="message.chartTitle || 'Graphique généré par l’agent'">
                           <header>
@@ -508,7 +512,11 @@
               <span class="metric-icon green"><app-icon name="Banknote" [size]="19" /></span>
               <div>
                 <small>Chiffre d’affaires</small>
-                <strong>{{ (overview()?.total_revenue || 0) | number:'1.0-0':'fr' }} DH</strong>
+                @if (overview()?.sources?.[0]; as source) {
+                  <button class="secondary-button" type="button" (click)="activeSource.set(source)">
+                    {{ (overview()?.total_revenue || 0) | number:'1.2-2':'fr' }} DH
+                  </button>
+                } @else { <strong>{{ (overview()?.total_revenue || 0) | number:'1.2-2':'fr' }} DH</strong> }
                 @if (comparison()) {
                   <span [class.positive]="comparison()!.variation_pourcentage >= 0" [class.negative]="comparison()!.variation_pourcentage < 0">
                     {{ comparison()!.variation_pourcentage >= 0 ? '+' : '' }}{{ comparison()!.variation_pourcentage }} %
@@ -530,6 +538,13 @@
             </article>
           </section>
 
+          @for (warning of overview()?.warnings || []; track warning) { <p role="status">{{ warning }}</p> }
+          <details class="data-panel">
+            <summary>Sources par mois et par client</summary>
+            @for (source of (overview()?.sources || []).slice(1); track $index) {
+              <button type="button" class="secondary-button" (click)="activeSource.set(source)">{{ source.title }}</button>
+            }
+          </details>
           <div class="dashboard-grid">
             <section class="data-panel revenue-panel">
               <div class="panel-heading">
@@ -891,6 +906,9 @@
             </section>
           </div>
         }
+      }
+      @if (activeSource(); as source) {
+        <app-sales-sources [source]="source" (closed)="activeSource.set(null)" />
       }
     </main>
   </div>

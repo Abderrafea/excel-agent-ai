@@ -4,6 +4,7 @@ import localeFr from '@angular/common/locales/fr';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
+import { SalesSourcesComponent } from './workbook/sales-sources';
 import { WorkbookQualityComponent } from './workbook/workbook-quality';
 import { WorkbookMappingComponent } from './workbook/workbook-mapping';
 import { AppIcon } from './shared/app-icon';
@@ -21,6 +22,7 @@ import {
   RiskResult,
   SharedReport,
   SimulationResult,
+  SalesSource,
 } from './services/agent-api.service';
 
 registerLocaleData(localeFr);
@@ -51,6 +53,8 @@ interface ChatMessage {
   time: string;
   tool?: string;
   rawData?: unknown;
+  sources?: SalesSource[];
+  warnings?: string[];
   suggestions?: string[];
   chartType?: DisplayChartType;
   chartTitle?: string;
@@ -109,7 +113,7 @@ interface ComparisonMonthRow {
 
 @Component({
   selector: 'app-root',
-  imports: [CommonModule, FormsModule, AppIcon, WorkbookMappingComponent, WorkbookQualityComponent],
+  imports: [CommonModule, FormsModule, AppIcon, WorkbookMappingComponent, WorkbookQualityComponent, SalesSourcesComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -145,6 +149,7 @@ export class App implements OnInit {
   readonly sessions = signal<ConversationSession[]>([]);
   readonly currentSessionId = signal<string | null>(null);
   readonly messages = signal<ChatMessage[]>([]);
+  readonly activeSource = signal<SalesSource | null>(null);
   readonly overview = signal<FileOverview | null>(null);
   readonly comparison = signal<ComparisonResult | null>(null);
   readonly comparisonFirstFileId = signal('');
@@ -857,6 +862,8 @@ export class App implements OnInit {
       time,
       tool: Array.isArray(exchange.outil) ? exchange.outil.join(', ') : exchange.outil ?? undefined,
       rawData: exchange.donnees_brutes,
+      sources: exchange.sources,
+      warnings: exchange.warnings,
       suggestions: exchange.questions_suggerees ?? [],
       chartType,
       chartTitle: chartType && chartRows.length
