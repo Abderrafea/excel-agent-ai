@@ -5,6 +5,7 @@ import httpx
 from groq import APIStatusError, Groq
 from dotenv import load_dotenv
 
+from data_lineage import prune_public_data
 from data_quality import sales_warnings
 from chart_data import find_latest_chartable_exchange
 from tools import ExcelTools
@@ -14,6 +15,14 @@ load_dotenv()
 
 
 TOOL_DEFINITIONS = [
+    {
+        "type": "function",
+        "function": {
+            "name": "diagnostiquer_variation_ca",
+            "description": "Décompose l’évolution du chiffre d’affaires entre deux mois. Si seul le mois analysé est connu, omets le mois de référence. Les contributions quantifiées ne prouvent pas de causes commerciales.",
+            "parameters": {"type": "object", "properties": {"mois_reference":{"type":"string","description":"Mois de référence AAAA-MM"},"mois_analyse":{"type":"string","description":"Mois analysé AAAA-MM"}}},
+        },
+    },
     {
         "type": "function",
         "function": {
@@ -644,6 +653,8 @@ class ExcelAgent:
                 else:
                     result = self.tools.get_tool(tool_name, arguments)
                     analysis_results[tool_name] = result
+                    if tool_name == "diagnostiquer_variation_ca" and isinstance(result, dict):
+                        sources.extend(result["sources"])
                     if hasattr(self.tools, 'sources_for'):
                         sources.extend(self.tools.sources_for(tool_name, result))
 
@@ -653,7 +664,7 @@ class ExcelAgent:
                 messages.append({
                     "role": "tool",
                     "tool_call_id": tool_call.id,
-                    "content": json.dumps(result, ensure_ascii=False, default=str)
+                    "content": json.dumps(prune_public_data(result), ensure_ascii=False, default=str)
                 })
 
             final_instruction = (

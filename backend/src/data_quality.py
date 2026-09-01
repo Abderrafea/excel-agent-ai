@@ -18,6 +18,8 @@ def clean_sales(data):
         if name in sales:
             numeric = pd.to_numeric(sales[name], errors="coerce")
             sales[name] = numeric.where(np.isfinite(numeric))
+            if name == "Chiffre_Affaires":
+                sales[name] = sales[name].round(2)
     for name in ("Client", "Produit"):
         if name in sales:
             sales[name] = sales[name].mask(missing(sales[name]))

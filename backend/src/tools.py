@@ -15,6 +15,7 @@ from memory import (
 from data_lineage import analysis_references
 from data_quality import clean_sales, report_quality
 from workbook_reader import read_sales
+from sales_diagnosis import diagnose
 from risk_analysis import analyze_client_risk, filter_risk_result
 
 
@@ -59,6 +60,12 @@ class ExcelTools:
 
     def analyser_qualite_donnees(self, offset=0, limit=100):
         return report_quality(self.raw_sales, self.df, offset, limit)
+
+    def diagnostiquer_variation_ca(self, mois_reference=None, mois_analyse=None):
+        try:
+            return diagnose(self.df, self.file_path, mois_reference, mois_analyse)
+        except (ValueError, TypeError) as error:
+            return str(error)
 
     def sources_for(self, tool, result):
         return analysis_references(self.df, self.file_path, tool, result)
@@ -565,6 +572,7 @@ class ExcelTools:
         outils = {
             "informations_generales": self.informations_generales,
             "statistiques": self.statistiques,
+            "diagnostiquer_variation_ca": self.diagnostiquer_variation_ca,
             "analyser_qualite_donnees": lambda: self.analyser_qualite_donnees(limit=0),
             "chiffre_affaires_total": self.chiffre_affaires_total,
             "meilleurs_clients": self.meilleurs_clients,

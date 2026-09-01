@@ -66,6 +66,12 @@ class SourceRequest(ApiModel):
     limit: int = Field(default=30, ge=1, le=100)
 
 
+class DiagnosisRequest(ApiModel):
+    file_name: str
+    previous_month: str | None = None
+    current_month: str | None = None
+
+
 class ComparisonRequest(ApiModel):
     first_file_name: str = Field(min_length=1, max_length=512)
     second_file_name: str = Field(min_length=1, max_length=512)
