@@ -1,9 +1,12 @@
-.workbook-panel { padding: 1.25rem; border: 1px solid var(--border); border-radius: 12px; color: var(--text); }
+.workbook-panel { background: var(--surface); padding: 1.25rem; border: 1px solid var(--border); border-radius: 12px; color: var(--text); }
 .workbook-grid, .workbook-actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; }
 label { display: grid; gap: .35rem; margin-block: .45rem; }
 select, input, button { font: inherit; }
 select, input { padding: .5rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: inherit; max-width: 100%; }
 button { cursor: pointer; }
+.primary-button, .secondary-button { border: 1px solid var(--border); border-radius: 8px; padding: .5rem .75rem; background: var(--surface); color: inherit; }
+.primary-button { background: var(--brand); color: var(--surface); border-color: var(--brand); }
+button:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
 button:disabled { cursor: default; opacity: .6; }
 .workbook-actions { margin-top: .75rem; }
 .source-drawer { position: fixed; inset: 0 0 0 auto; width: min(42rem, 100%); z-index: 100; overflow-y: auto; background: var(--surface, Canvas); box-sizing: border-box; }

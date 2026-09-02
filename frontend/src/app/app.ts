@@ -4,6 +4,7 @@ import localeFr from '@angular/common/locales/fr';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
+import { SalesForecastComponent } from './workbook/sales-forecast';
 import { SalesDiagnosisComponent } from './workbook/sales-diagnosis';
 import { SalesSourcesComponent } from './workbook/sales-sources';
 import { WorkbookQualityComponent } from './workbook/workbook-quality';
@@ -28,7 +29,7 @@ import {
 
 registerLocaleData(localeFr);
 
-type Section = 'analyse' | 'overview' | 'diagnosis' | 'comparison' | 'files' | 'quality' | 'risks' | 'alerts' | 'reports';
+type Section = 'analyse' | 'overview' | 'diagnosis' | 'forecast' | 'comparison' | 'files' | 'quality' | 'risks' | 'alerts' | 'reports';
 type DisplayChartType = 'barres' | 'ligne' | 'camembert';
 
 interface NavigationItem {
@@ -114,7 +115,7 @@ interface ComparisonMonthRow {
 
 @Component({
   selector: 'app-root',
-  imports: [CommonModule, FormsModule, AppIcon, WorkbookMappingComponent, WorkbookQualityComponent, SalesSourcesComponent, SalesDiagnosisComponent],
+  imports: [CommonModule, FormsModule, AppIcon, WorkbookMappingComponent, WorkbookQualityComponent, SalesSourcesComponent, SalesDiagnosisComponent, SalesForecastComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -133,6 +134,7 @@ export class App implements OnInit {
     { id: 'analyse', label: 'Analyse', icon: 'MessageSquareText' },
     { id: 'overview', label: 'Vue d’ensemble', icon: 'LayoutDashboard' },
     { id: 'diagnosis', label: 'Diagnostic', icon: 'ChartNoAxesColumn' },
+    { id: 'forecast', label: 'Prévisions', icon: 'ChartLine' },
     { id: 'comparison', label: 'Comparaison', icon: 'ChartNoAxesColumn' },
     { id: 'files', label: 'Fichiers', icon: 'Files' },
     { id: 'quality', label: 'Qualité des données', icon: 'FileSpreadsheet' },

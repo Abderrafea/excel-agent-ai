@@ -590,6 +590,11 @@
           </div>
         }
 
+        @case ('forecast') {
+          @if (selectedFile(); as activeFile) {
+            <app-sales-forecast [file]="activeFile.name" />
+          } @else { <p>Importez un fichier Excel pour prévoir les ventes.</p> }
+        }
         @case ('diagnosis') {
           @if (selectedFile(); as activeFile) {
             <app-sales-diagnosis [file]="activeFile.name" (source)="activeSource.set($event)" />

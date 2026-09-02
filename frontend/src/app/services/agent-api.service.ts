@@ -70,6 +70,14 @@ export interface SalesDiagnosis {
   warnings: string[]; sources: SalesSource[];
 }
 
+export interface ForecastPoint { month: string; amount: number }
+export interface SalesForecast {
+  model: string; seasonal: boolean; confidence: number; warnings: string[];
+  metrics: Record<string, { mae: number; rmse: number; count: number }>;
+  history: ForecastPoint[];
+  forecast: (ForecastPoint & { lower: number | null; upper: number | null; residual_count: number })[];
+}
+
 export interface AgentExchange {
   question: string;
   sources?: SalesSource[];
@@ -229,6 +237,10 @@ export class AgentApiService {
     return this.http.post<{ result: SalesDiagnosis }>(`${this.baseUrl}/analysis/diagnosis`, {
       file_name: file, previous_month: previous || null, current_month: current || null,
     });
+  }
+
+  salesForecast(file: string): Observable<{ result: SalesForecast }> {
+    return this.http.post<{ result: SalesForecast }>(`${this.baseUrl}/analysis/forecast`, { file_name: file });
   }
 
   health(): Observable<ApiHealth> {
