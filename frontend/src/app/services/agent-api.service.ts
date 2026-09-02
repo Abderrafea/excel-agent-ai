@@ -59,6 +59,17 @@ export interface SalesSourcePage {
   rows: { row: number; amount: number; date: string | null; client: string | null; product: string | null }[];
 }
 
+export interface SalesContribution {
+  label: string | null; previous: number; current: number; change: number;
+  status: 'new' | 'lost' | 'active'; sources: SalesSource[];
+}
+export interface SalesDiagnosis {
+  months: string[]; previous_month: string; current_month: string; previous: number; current: number;
+  change: number; percent: number | null; previous_transactions: number; current_transactions: number;
+  previous_basket: number; current_basket: number; clients: SalesContribution[]; products: SalesContribution[];
+  warnings: string[]; sources: SalesSource[];
+}
+
 export interface AgentExchange {
   question: string;
   sources?: SalesSource[];
@@ -212,6 +223,12 @@ export class AgentApiService {
 
   salesSource(source: SalesSource, offset: number): Observable<SalesSourcePage> {
     return this.http.post<SalesSourcePage>(`${this.baseUrl}/analysis/sources`, { ...source, offset });
+  }
+
+  salesDiagnosis(file: string, previous: string, current: string): Observable<{ result: SalesDiagnosis }> {
+    return this.http.post<{ result: SalesDiagnosis }>(`${this.baseUrl}/analysis/diagnosis`, {
+      file_name: file, previous_month: previous || null, current_month: current || null,
+    });
   }
 
   health(): Observable<ApiHealth> {

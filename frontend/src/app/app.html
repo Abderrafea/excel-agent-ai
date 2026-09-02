@@ -590,6 +590,11 @@
           </div>
         }
 
+        @case ('diagnosis') {
+          @if (selectedFile(); as activeFile) {
+            <app-sales-diagnosis [file]="activeFile.name" (source)="activeSource.set($event)" />
+          } @else { <p>Importez un fichier Excel pour analyser les variations de ventes.</p> }
+        }
         @case ('comparison') {
           <section class="section-heading">
             <div>
