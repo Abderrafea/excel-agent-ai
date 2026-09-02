@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, Query
 
-from api.schemas import ComparisonRequest, DiagnosisRequest, RiskAnalysisRequest, SimulationRequest, SourceRequest
+from api.schemas import ComparisonRequest, DiagnosisRequest, ForecastRequest, RiskAnalysisRequest, SimulationRequest, SourceRequest
 from data_lineage import preview, revision
 from api.services import build_file_overview, resolve_excel_file
 from tools import ExcelTools
@@ -42,6 +42,16 @@ def read_analysis_sources(request: SourceRequest):
         raise HTTPException(status_code=404, detail=str(error)) from error
     except (ValueError, KeyError) as error:
         raise HTTPException(status_code=422, detail="Filtres ou colonnes sources invalides.") from error
+
+
+@router.post("/forecast")
+def sales_forecast(request: ForecastRequest):
+    try:
+        return checked_result(ExcelTools(resolve_excel_file(request.file_name)).prevoir_ventes())
+    except FileNotFoundError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
 
 
 @router.post("/diagnosis")

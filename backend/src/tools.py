@@ -15,6 +15,7 @@ from memory import (
 from data_lineage import analysis_references
 from data_quality import clean_sales, report_quality
 from workbook_reader import read_sales
+from forecasting import forecast
 from sales_diagnosis import diagnose
 from risk_analysis import analyze_client_risk, filter_risk_result
 
@@ -65,6 +66,12 @@ class ExcelTools:
         try:
             return diagnose(self.df, self.file_path, mois_reference, mois_analyse)
         except (ValueError, TypeError) as error:
+            return str(error)
+
+    def prevoir_ventes(self):
+        try:
+            return forecast(self.df)
+        except ValueError as error:
             return str(error)
 
     def sources_for(self, tool, result):
@@ -572,6 +579,7 @@ class ExcelTools:
         outils = {
             "informations_generales": self.informations_generales,
             "statistiques": self.statistiques,
+            "prevoir_ventes": self.prevoir_ventes,
             "diagnostiquer_variation_ca": self.diagnostiquer_variation_ca,
             "analyser_qualite_donnees": lambda: self.analyser_qualite_donnees(limit=0),
             "chiffre_affaires_total": self.chiffre_affaires_total,

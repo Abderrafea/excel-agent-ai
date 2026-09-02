@@ -18,6 +18,14 @@ TOOL_DEFINITIONS = [
     {
         "type": "function",
         "function": {
+            "name": "prevoir_ventes",
+            "description": "Prévoit les trois prochains mois de ventes à partir d’un historique mensuel. Explique les erreurs de validation et l’incertitude si disponible.",
+            "parameters": {"type": "object", "properties": {}},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "diagnostiquer_variation_ca",
             "description": "Décompose l’évolution du chiffre d’affaires entre deux mois. Si seul le mois analysé est connu, omets le mois de référence. Les contributions quantifiées ne prouvent pas de causes commerciales.",
             "parameters": {"type": "object", "properties": {"mois_reference":{"type":"string","description":"Mois de référence AAAA-MM"},"mois_analyse":{"type":"string","description":"Mois analysé AAAA-MM"}}},

@@ -1,6 +1,7 @@
 groq
 python-dotenv
 pandas
+statsmodels>=0.14,<0.16
 openpyxl
 xlrd
 pytest

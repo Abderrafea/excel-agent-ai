@@ -66,6 +66,10 @@ class SourceRequest(ApiModel):
     limit: int = Field(default=30, ge=1, le=100)
 
 
+class ForecastRequest(ApiModel):
+    file_name: str
+
+
 class DiagnosisRequest(ApiModel):
     file_name: str
     previous_month: str | None = None
