@@ -1,4 +1,5 @@
 import pandas as pd
+import pytest
 
 from workbook_reader import load_sales, read_structure, suggest_mapping
 
@@ -25,3 +26,16 @@ def test_suggests_and_joins_sales_without_multiplying_rows(tmp_path):
     assert result["Client"].tolist() == ["Alice", "2"]
     assert result["Chiffre_Affaires"].sum() == 102.5
     assert result.attrs["missing_links"] == {"Client": [3]}
+
+
+def test_join_rejects_duplicate_dimension_keys(tmp_path):
+    path = tmp_path / "duplicate.xlsx"
+    with pd.ExcelWriter(path) as workbook:
+        pd.DataFrame({"ID_Client": [1, 1], "Client": ["Alice", "Another name"]}).to_excel(
+            workbook, sheet_name="Clients", index=False,
+        )
+        pd.DataFrame({"Customer_ID": [1], "Revenue": [12.5]}).to_excel(
+            workbook, sheet_name="Sales", index=False,
+        )
+    with pytest.raises(ValueError, match="Clés en double"):
+        load_sales(path, suggest_mapping(read_structure(path)))

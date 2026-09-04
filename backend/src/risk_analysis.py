@@ -3,6 +3,7 @@ import re
 
 import pandas as pd
 
+from data_quality import clean_sales
 from workbook_reader import read_sales
 
 
@@ -62,17 +63,9 @@ def read_risk_source(source):
     if "Quantite" in dataframe.columns:
         selected_columns.append("Quantite")
 
-    dataframe = dataframe[selected_columns].copy()
-    dataframe["Date"] = pd.to_datetime(dataframe["Date"], errors="coerce")
-    dataframe["Chiffre_Affaires"] = pd.to_numeric(
-        dataframe["Chiffre_Affaires"],
-        errors="coerce",
-    )
+    dataframe = clean_sales(dataframe[selected_columns])
     if "Quantite" in dataframe.columns:
-        dataframe["Quantite"] = pd.to_numeric(
-            dataframe["Quantite"],
-            errors="coerce",
-        ).fillna(0)
+        dataframe["Quantite"] = dataframe["Quantite"].fillna(0)
 
     dataframe = dataframe.dropna(
         subset=["Client", "Date", "Chiffre_Affaires"]

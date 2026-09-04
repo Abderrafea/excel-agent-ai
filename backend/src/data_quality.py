@@ -22,7 +22,7 @@ def clean_sales(data):
                 sales[name] = sales[name].round(2)
     for name in ("Client", "Produit"):
         if name in sales:
-            sales[name] = sales[name].mask(missing(sales[name]))
+            sales[name] = sales[name].astype("string").str.strip().mask(missing(sales[name]))
     return sales
 
 

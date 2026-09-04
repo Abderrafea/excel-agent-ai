@@ -61,6 +61,7 @@ class SourceRequest(ApiModel):
     file_name: str
     revision: str = Field(pattern=r"^[a-f0-9]{64}$")
     title: str = ""
+    amount: float | None = None
     filters: SourceFilters
     offset: int = Field(default=0, ge=0)
     limit: int = Field(default=30, ge=1, le=100)

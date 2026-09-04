@@ -170,7 +170,7 @@ class ExcelTools:
             quantity_column = "Quantite"
 
         resultat = (
-            self.df.groupby("Produit")[quantity_column]
+            self.df.dropna(subset=[quantity_column]).groupby("Produit")[quantity_column]
             .sum()
             .sort_values(ascending=True)
         )
@@ -220,7 +220,7 @@ class ExcelTools:
                 "date": pd.to_datetime(row["Date"]).strftime("%Y-%m-%d"),
                 "client": row["Client"],
                 "produit": row["Produit"],
-                "chiffre_affaires": int(row["Chiffre_Affaires"])
+                "chiffre_affaires": round(float(row["Chiffre_Affaires"]), 2)
             }
             for _, row in df.head(5).iterrows()
         ]

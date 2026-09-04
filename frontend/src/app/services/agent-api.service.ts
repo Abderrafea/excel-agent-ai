@@ -52,9 +52,10 @@ export interface AlertEvaluation {
   error: string | null;
 }
 
-export interface SalesSource { file_name: string; revision: string; title: string; filters: Record<string, string | boolean | null> }
+export interface SalesSource { file_name: string; revision: string; title: string; amount?: number | null; filters: Record<string, string | boolean | null> }
 export interface SalesSourcePage {
-  sheet: string; columns: Record<string, string>; filters: SalesSource['filters']; formula: string;
+  sheet: string; columns: Record<string, string>; column_letters: Record<string, string>;
+  filters: SalesSource['filters']; formula: string;
   total: number; count: number; offset: number; limit: number;
   rows: { row: number; amount: number; date: string | null; client: string | null; product: string | null }[];
 }

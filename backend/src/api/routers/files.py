@@ -98,7 +98,7 @@ def ai_mapping(name: str):
     sheets = read_structure(resolve_workbook(name))
     try:
         candidate = WorkbookMapping.model_validate(suggest_mapping_with_ai(sheets))
-        return {"mapping": validate_mapping(sheets, candidate.model_dump())}
+        return {"mapping": validate_mapping(sheets, candidate.model_dump(), require_core=False)}
     except (ValueError, ValidationError, APIError) as error:
         raise HTTPException(
             status_code=422, detail="Suggestions IA indisponibles. Vérifiez la configuration Groq ou choisissez les colonnes manuellement."

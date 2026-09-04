@@ -65,13 +65,13 @@ def suggest_mapping(sheets):
     return {"sheet": sales["name"], "columns": columns, "joins": joins}
 
 
-def validate_mapping(sheets, mapping):
+def validate_mapping(sheets, mapping, *, require_core=True):
     inventory = {sheet["name"]: sheet["columns"] for sheet in sheets}
     sales = inventory.get(mapping["sheet"])
     if sales is None:
         raise ValueError("Feuille de ventes introuvable.")
     columns = mapping["columns"]
-    if not {"Date", "Chiffre_Affaires"} <= columns.keys():
+    if require_core and not {"Date", "Chiffre_Affaires"} <= columns.keys():
         raise ValueError("Associez les colonnes Date et Chiffre d’affaires.")
     if any(field not in ALIASES or value not in sales for field, value in columns.items()):
         raise ValueError("Une colonne sélectionnée est introuvable.")
@@ -125,7 +125,7 @@ def load_sales(source, mapping=None, *, use_suggested_joins=True):
         if not use_suggested_joins:
             mapping["joins"] = {}
     with pd.ExcelFile(source) as workbook:
-        sales = workbook.parse(mapping["sheet"])
+        sales = pd.read_excel(workbook, sheet_name=mapping["sheet"])
         sales.columns = sales.columns.map(str)
         original = sales.copy()
         sales.index = original.index = pd.RangeIndex(2, 2 + len(sales), name="excel_row")
@@ -133,7 +133,7 @@ def load_sales(source, mapping=None, *, use_suggested_joins=True):
             sales[field] = original[column]
         missing_links = {}
         for field, join in mapping["joins"].items():
-            lookup = workbook.parse(join["sheet"])
+            lookup = pd.read_excel(workbook, sheet_name=join["sheet"])
             lookup.columns = lookup.columns.map(str)
             keys = normalize_keys(lookup[join["lookup_key"]])
             existing = keys.notna()
@@ -146,6 +146,7 @@ def load_sales(source, mapping=None, *, use_suggested_joins=True):
             sales[field] = translated.where(translated.notna(), source_keys)
         sales.attrs["sheet"] = mapping["sheet"]
         sales.attrs["columns"] = mapping["columns"]
+        sales.attrs["headers"] = list(original.columns)
         sales.attrs["joins"] = mapping["joins"]
         sales.attrs["missing_links"] = {
             field: mask[mask].index.tolist() for field, mask in missing_links.items()
@@ -207,7 +208,7 @@ def read_structure(source):
                 "name": name,
                 "columns": [
                     str(column)
-                    for column in workbook.parse(name, nrows=0).columns
+                    for column in pd.read_excel(workbook, sheet_name=name, nrows=0).columns
                 ],
             }
             for name in workbook.sheet_names

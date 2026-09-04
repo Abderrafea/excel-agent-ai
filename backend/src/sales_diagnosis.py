@@ -47,7 +47,7 @@ def diagnose(frame, path, previous_month=None, current_month=None):
         values = rows[field].astype("string")
         base = previous["cents"].groupby(values, dropna=False).agg(["sum", "size"])
         latest = current["cents"].groupby(values, dropna=False).agg(["sum", "size"])
-        combined = base.join(latest, how="outer", lsuffix="_base", rsuffix="_latest").fillna(0)
+        combined = base.merge(latest, how="outer", left_index=True, right_index=True, suffixes=("_base", "_latest")).fillna(0)
         output = []
         for value, item in combined.iterrows():
             label = str(value) if isinstance(value, str) else None

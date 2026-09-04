@@ -24,7 +24,10 @@ import { AgentApiService, SalesSource, SalesSourcePage } from '../services/agent
               <th>{{ result.columns['Chiffre_Affaires'] || 'Montant' }}</th></tr></thead>
             <tbody>@for (item of result.rows; track item.row) {
               <tr><td>{{ item.row }}</td><td>{{ item.date }}</td><td>{{ item.client }}</td>
-                <td>{{ item.product }}</td><td>{{ item.amount | number:'1.2-2':'fr' }}</td></tr>
+                <td>{{ item.product }}</td><td>
+                {{ item.amount | number:'1.2-2':'fr' }}
+                @if (result.column_letters['Chiffre_Affaires']; as column) { <small> · {{ column }}{{ item.row }}</small> }
+              </td></tr>
             }</tbody>
           </table>
         </div>

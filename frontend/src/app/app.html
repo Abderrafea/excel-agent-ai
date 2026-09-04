@@ -364,7 +364,9 @@
 
                       @for (warning of message.warnings || []; track warning) { <p role="status">{{ warning }}</p> }
                       @for (source of message.sources || []; track $index) {
-                        <button class="secondary-button" type="button" (click)="activeSource.set(source)">Sources · {{ source.title }}</button>
+                        <button class="secondary-button" type="button" (click)="activeSource.set(source)">
+                          {{ source.title }} @if (source.amount != null) { · {{ source.amount | number:'1.2-2':'fr' }} DH }
+                        </button>
                       }
                       @if (message.role === 'assistant' && message.chartType && message.chartData?.length) {
                         <section class="inline-chart" [attr.aria-label]="message.chartTitle || 'Graphique généré par l’agent'">
