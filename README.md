@@ -113,6 +113,16 @@ Le proxy Angular transmet `/api` vers `http://127.0.0.1:8000`.
 - Rapports temporaires consultables sur `/shared/{report_id}`.
 - Interface Angular responsive avec themes clair et sombre.
 
+## Analyser un classeur multi-feuilles
+
+1. Dans **Fichiers**, importez le classeur et sélectionnez-le. Dans **Colonnes et feuilles**, choisissez la feuille de ventes, vérifiez les colonnes proposées puis enregistrez. Pour joindre une feuille Clients ou Produits, indiquez la clé des ventes, la clé de la feuille liée et la colonne à afficher. Les clés en double dans une feuille liée doivent être résolues avant l’enregistrement.
+2. **Analyser avec l’IA** envoie uniquement les noms des feuilles et des colonnes à Groq pour proposer une correspondance. Vérifiez la proposition avant de l’enregistrer. Les correspondances locales et la saisie manuelle fonctionnent sans clé Groq.
+3. **Qualité des données** indique les valeurs manquantes ou invalides, les doublons, les montants atypiques et les références non trouvées. Les calculs écartent les valeurs invalides dont ils dépendent. Les doublons et les montants atypiques restent inclus.
+4. Dans **Diagnostic**, comparez deux mois et ouvrez les sources d’une contribution du graphique ou du tableau. Les sources sont également disponibles pour les montants de la vue d’ensemble et les questions sur les ventes dans le chat.
+5. Dans **Prévisions**, comparez la dernière valeur observée avec le lissage exponentiel. Le modèle est choisi selon la MAE sur des mois passés. La série doit contenir au moins douze mois consécutifs. Le modèle saisonnier est évalué à partir de 32 mois afin de disposer d’au moins 24 mois d’entraînement à chaque étape. Un intervalle empirique par horizon est affiché dès que dix erreurs de validation sont disponibles pour cet horizon.
+
+Le test `backend/tests/test_advanced_workbook_api.py` génère un classeur de démonstration et vérifie le parcours de l’import à la prévision.
+
 ## Routes principales
 
 ```text
@@ -120,10 +130,17 @@ GET    /api/v1/health
 GET    /api/v1/files
 POST   /api/v1/files
 DELETE /api/v1/files/{file_name}
+GET    /api/v1/files/{file_name}/structure
+POST   /api/v1/files/{file_name}/suggest-mapping
+PUT    /api/v1/files/{file_name}/mapping
+GET    /api/v1/files/{file_name}/quality
 GET    /api/v1/files/{file_name}/sessions
 GET    /api/v1/sessions/{session_id}
 POST   /api/v1/questions
 GET    /api/v1/analysis/overview
+POST   /api/v1/analysis/sources
+POST   /api/v1/analysis/diagnosis
+POST   /api/v1/analysis/forecast
 POST   /api/v1/analysis/comparison
 POST   /api/v1/analysis/simulation
 POST   /api/v1/analysis/risks
